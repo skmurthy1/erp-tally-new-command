@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+# ============================================================================
+# Runs ON the server, pushed over ssh by ship.sh. Do not run it locally.
+#
+# Pattern: build a brand new release directory while the old one keeps
+# serving, flip the `current` symlink, reload, health-check, roll back
+# automatically if the new build does not answer.
+#
+# The SQLite database lives OUTSIDE every release, at $APP_ROOT/data, and each
+# release gets a symlink there — because src/db/index.ts resolves
+# path.join(process.cwd(), 'data'). A deploy can therefore never touch client
+# books, and rollback is one symlink.
+# ============================================================================
+set -euo pipefail
+
+APP_ROOT="${APP_ROOT:?APP_ROOT is required}"
+KEEP_RELEASES="${KEEP_RELEASES:-3}"
+TARBALL="${1:?usage: remote-deploy.sh <path to tarball>}"
+
+CURRENT="$APP_ROOT/current"
+TS="$(date -u +%Y%m%d%H%M%S)"
+REL="$APP_ROOT/releases/$TS"
+LOG="$APP_ROOT/logs/deploy-$TS.log"
+
+mkdir -p "$APP_ROOT/logs" "$APP_ROOT/data"
+
+exec > >(tee -a "$LOG") 2>&1
+echo "==> release $TS"
+
+echo "--- unpack"
+mkdir -p "$REL"
+tar -xzf "$TARBALL" -C "$REL" --strip-components=1
+
+# The data symlink: drop anything the tarball carried, then point at the shared
+# database directory.
+if [ -e "$REL/data" ] && [ ! -L "$REL/data" ]; then rm -rf "$REL/data"; fi
+ln -sfn "$APP_ROOT/data" "$REL/data"
+
+cp -f "$REL/deploy/ecosystem.config.js" "$APP_ROOT/ecosystem.config.js"
+install -m 0755 "$REL/deploy/backup.sh"   /usr/local/bin/nexora-backup.sh   2>/dev/null || true
+install -m 0755 "$REL/deploy/restore.sh"  /usr/local/bin/nexora-restore.sh  2>/dev/null || true
+
+cd "$REL"
+
+echo "--- npm ci (compiles better-sqlite3 for linux — this is why you build on the box)"
+npm ci --no-audit --no-fund
+
+echo "--- next build"
+NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=1024}" npm run build
+
+# Only ever push schema into an empty database. drizzle-kit push --force can
+# drop columns on a populated one, so it must not run against live books.
+if [ ! -f "$APP_ROOT/data/nexora.db" ]; then
+  echo "--- empty database detected: creating schema (seeding is still a manual step)"
+  npm run db:push
+else
+  echo "--- existing database left untouched"
+fi
+
+PREV="$(readlink -f "$CURRENT" 2>/dev/null || true)"
+echo "--- previous release: ${PREV:-none}"
+
+start_or_reload() {
+  if pm2 describe nexora >/dev/null 2>&1; then
+    pm2 reload nexora --update-env >/dev/null
+  else
+    pm2 start "$APP_ROOT/ecosystem.config.js" >/dev/null
+    pm2 save >/dev/null
+  fi
+}
+
+healthy() {
+  local i code
+  for i in $(seq 1 15); do
+    code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 4 http://127.0.0.1:3000/ || echo 000)"
+    case "$code" in
+      200|302|307) echo "--- health OK (HTTP $code)"; return 0 ;;
+    esac
+    sleep 2
+  done
+  echo "--- health FAILED (last HTTP $code)"
+  return 1
+}
+
+echo "--- switch current -> $TS"
+ln -sfn "$REL" "$CURRENT"
+start_or_reload
+
+if ! healthy; then
+  echo "!!! new release is not serving"
+  if [ -n "$PREV" ] && [ -d "$PREV" ]; then
+    ln -sfn "$PREV" "$CURRENT"
+    start_or_reload
+    if healthy; then
+      echo "==> rolled back to $PREV — investigate before redeploying"
+      echo "    pm2 logs nexora --lines 100"
+    else
+      echo "==> rollback ALSO unhealthy: the old release is still linked, but the app"
+      echo "    is down. Check: pm2 logs nexora --lines 200 ; ls -l $APP_ROOT/data"
+    fi
+  else
+    echo "==> no previous release to fall back to"
+  fi
+  exit 1
+fi
+
+echo "--- pruning old releases (keeping $KEEP_RELEASES)"
+ls -1dt "$APP_ROOT"/releases/*/ 2>/dev/null | tail -n "+$((KEEP_RELEASES + 1))" | while read -r old; do
+  [ "$old" = "$PREV/" ] && continue
+  rm -rf "$old"
+done
+
+rm -f "$TARBALL"
+echo "==> deployed $REL"

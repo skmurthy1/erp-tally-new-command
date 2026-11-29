@@ -28,8 +28,7 @@ export default async function LoginPage({
           </button>
         </form>
         <p className="muted small" style={{ marginTop: 14 }}>
-          Credentials are issued by your CA firm. Seeded demo logins are in
-          <code> seed-credentials.txt</code>.
+          Logins are issued by your CA firm. Ask them if you cannot sign in.
         </p>
       </div>
     </main>

@@ -44,7 +44,7 @@ p  { margin: 4px 0; }
   border-bottom: 1px solid var(--line);
 }
 .topbar .brand { font-weight: 700; letter-spacing: 0.2px; color: var(--ink); }
-.topbar nav { display: flex; gap: 4px; }
+.topbar nav { display: flex; flex-wrap: wrap; gap: 4px; }
 .topbar nav a {
   padding: 4px 10px;
   border-radius: var(--radius);
@@ -269,8 +269,22 @@ kbd {
 .danger-text { color: var(--danger); }
 .ok-text { color: var(--ok); }
 form.inline { display: inline; }
-.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
-@media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+@media (max-width: 900px) {
+  .grid2 { grid-template-columns: minmax(0, 1fr); }
+  /* Wide data tables scroll inside their own box instead of widening the page;
+     a block-level table with overflow-x becomes that box without extra markup. */
+  main.page table { display: block; max-width: 100%; overflow-x: auto; }
+  main.page section, main.page .card { min-width: 0; }
+  /* The firm header carries the brand, GSTIN, six nav links and the user block;
+     at phone width it must wrap instead of pushing the body sideways (C4). */
+  .topbar { flex-wrap: wrap; row-gap: 6px; }
+  .topbar .spacer { flex-basis: 100%; }
+  .topbar nav { max-width: 100%; }
+  /* The fixed keyboard bar keeps its chips reachable by scrolling itself rather
+     than widening the page. */
+  .keybar { overflow-x: auto; }
+}
 
 /* ---------- Group summary (R-020) ---------- */
 /* Five columns shared by the header, every group line and every ledger line, so a

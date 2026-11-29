@@ -11,7 +11,9 @@ import { round2 } from '../src/lib/domain/money';
 import { resolvePeriod } from '../src/lib/domain/gstFiling';
 
 async function main() {
-  const code = process.argv[2] ?? 'sharma-traders';
+  // Default to the seeded demo firm that carries the R1 sample vouchers; the
+  // earlier default predated the rename and made the harness fail before it ran.
+  const code = process.argv[2] ?? 'sharma-electronics-pvt-ltd';
   const periodId = process.argv[3] ?? new Date().toISOString().slice(0, 7);
   const [firm] = await db
     .select()

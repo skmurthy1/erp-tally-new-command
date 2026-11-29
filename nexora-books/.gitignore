@@ -3,4 +3,7 @@ node_modules/
 data/
 *.db
 seed-credentials.txt
+# Drill artifacts are runtime output (database copies + gzip), never source.
+backups/drill-*/
 .env*
+!.env.example
