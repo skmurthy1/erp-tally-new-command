@@ -1,24 +1,37 @@
 # Nexora Books R1 — Production Release Plan
 
 - **Order:** NB-R1-PROD · **Goal:** Nexora Books R1 (keyboard-first GST ERP) live in production
-- **Owner of plan:** Director · **Date:** 2026-11-27 · **Status:** DRAFT — blocked on owner decisions O1–O4
+- **Owner of plan:** Director · **Date:** 2026-11-27 · **Status:** RELEASE CANDIDATE — machine-side gates M0–M5 closed on 2026-11-29 (`r1.0.0-rc1`); production blocked on owner decisions O1–O4
 - **Canonical build:** `nexora-books/` (Next.js 16 App Router · SQLite via better-sqlite3 + Drizzle · Vitest)
 - **Website class:** INTERACTIVE web app (desktop-primary, keyboard-first). Responsive gate 320→1440 still applies (Charter C4); any exception must be signed in DECISIONS.md.
 - **Credits at plan time:** 1,431 remaining (1,000 plan quota + 431 add-on). Gate check at every milestone; halt below 15% (C3).
 
-## 1. Verified current state (2026-11-27)
+## 1. Current state (2026-11-29, release candidate)
 
 | Fact | Evidence |
 |---|---|
-| R1 feature set built and committed | `7b198de`; 176 Vitest cases in 8 files; DB harnesses `scripts/check-{filings,imports,lifecycle,reports,returns}.ts` (manual, outside `npm test`) |
-| Auth: email+password, scrypt, DB-backed sessions, httpOnly cookie | `src/lib/server/session.ts`, `password.ts` |
-| DB: single SQLite file, **no migrations**, hardcoded path `data/nexora.db` | `drizzle.config.ts` (out `./drizzle` does not exist); 17 tables in `src/db/schema.ts` |
-| No deploy/CI artifacts | no Dockerfile, no CI, no `.env.example`, no hosting config |
-| No gate artifacts | ARCHITECTURE, TEST_REPORT, SECURITY_AUDIT, DEPLOY_LOG, DECISIONS, HANDOVER all absent |
-| Credential hygiene | `7cf7d09` removed advertised default password; `2b24638` adds `scripts/rotate-credentials.ts` (demo-only: writes no audit rows, deletes sessions) |
-| Login page still points users at `seed-credentials.txt` | `nexora-books` login screen copy |
-| Working tree dirty | uncommitted changes in the legacy Vite SPA (`src/`, `nexora-softwares`) — **not** the R1 build, but provenance must be separated |
+| R1 feature set built and committed | release commit `d0f0683`, branch `release/r1.0`, tag `r1.0.0-rc1`; 185 Vitest cases in 9 files; five DB harnesses green (53/53, 68/68, 30/30, 45/45, returns Δ0) |
+| Auth: email+password, scrypt, DB-backed sessions, httpOnly cookie, **login throttling** | `src/lib/server/session.ts`, `password.ts`, `rateLimit.ts` (9 tests; live run refused attempt 6 with "Try again in 15 minutes") |
+| DB: SQLite file, **baseline migration + configurable path** | `drizzle/0000_*.sql` (17 tables), `NEXORA_DB_PATH` with default `data/nexora.db`, `DB_SCHEMA.sql` dumped from the live DB |
+| Deploy/CI artifacts present | `.github/workflows/nexora-books.yml`; `deploy/` Lightsail kit (ship, bootstrap, nginx, pm2, backup, restore, rollback, runbook); `.env.example` (names only) |
+| Gate artifacts present | `nexora-books/docs/`: ORDER_BRIEF, R1_SCOPE_FREEZE, ARCHITECTURE, DECISIONS, TEST_REPORT, SECURITY_AUDIT, RESTORE_DRILL, DEPLOY_LOG, HANDOVER_VAULT; API contract in `API_CONTRACT.yaml` |
+| Credential hygiene | login page carries no hint; `seed-credentials.txt` gitignored and untracked; rotation-script limitation recorded (D7); no GSTN credential exists |
+| Restore drill executed | 2026-11-29: integrity ok, 0 FK violations, 17/17 row counts identical, postings Dr=Cr=₹3,18,940, 315,392 B → 36,474 B gz (`docs/RESTORE_DRILL.md`) |
+| Responsive gate measured | 30/30 cells (10 screens × 320/768/1440), 0 console errors, 0 failed requests |
+| Still host-dependent | staging/production deploy, backup cron on the server, CA sign-off of GST outputs (O4) — see §6 |
 | Known R1 seams | RCM/LUT hardcoded `false` (`returnsService.ts:136`); debit notes not linked to invoices (`gstReturns.ts:81`); no stock-journal screen (R2) |
+
+### Gate status
+
+| Gate | State |
+|---|---|
+| G1 Scope | Docs prepared; owner signature O2/O3 pending |
+| G2 Code | Tag exists locally (not pushed); clean tree at tag; from-tag `npm ci → build → test` verified |
+| G3 Quality | Green — see `docs/TEST_REPORT.md`; CI first run pending push |
+| G4 Security | 0 critical / 0 high; mediums accepted in `docs/DECISIONS.md` (D2, D7, D8); gitleaks pending remote |
+| G5 Staging | **Blocked on O1** |
+| G6 Production | **Blocked on O1** |
+| G7 Handover | Draft in `docs/HANDOVER_VAULT.md`; completes after G6 |
 
 ## 2. Gates
 
