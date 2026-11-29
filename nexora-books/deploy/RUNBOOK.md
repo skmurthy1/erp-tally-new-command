@@ -38,7 +38,7 @@ kit only needs the values below changed.
 | `APP_ROOT` | `/root/nexora` (releases, `current` symlink, shared `data/`, `backups/`, `logs/`) |
 | `SKIP_NGINX` | `1` — nginx is **not** installed; Caddy already owns 80/443 |
 | `APP_BIND_HOST` | `172.17.0.1` — the app binds only the docker0 bridge, never a public interface |
-| `DOMAIN` | `189-72-183-121.sslip.io` (works today); `books.nexorabooks.tech` once its DNS A record exists |
+| `DOMAIN` | `nexorasoftwares.online` (primary, apex + `www`); `189-72-183-121.sslip.io` stays as a fallback hostname |
 
 With `SKIP_NGINX=1` the bootstrap installs Node 24, pm2, swap, the backup cron
 and the restore helper, but leaves the web server alone. The reverse proxy is a

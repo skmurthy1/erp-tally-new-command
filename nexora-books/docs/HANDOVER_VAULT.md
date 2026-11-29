@@ -30,9 +30,9 @@
 |---|---|
 | Host / provider | **Hostinger VPS**, `189.72.183.121`, Ubuntu, running as `root` (first deployment 2026-11-29) |
 | Static IP | `189.72.183.121` |
-| App URL | <https://189-72-183-121.sslip.io> · `https://books.nexorabooks.tech` once DNS exists |
-| DNS | `books.nexorabooks.tech` A record → `189.72.183.121` — **owner action**, not yet created |
-| TLS | Let's Encrypt via the existing Caddy container; automatic renewal; HSTS/nosniff/Referrer-Policy set on the app site block |
+| App URL | **https://nexorasoftwares.online** (primary, apex + `www`) · <https://189-72-183-121.sslip.io> (fallback) |
+| DNS | `nexorasoftwares.online` A `@` → `189.72.183.121` (TTL 300), `www` CNAME → apex; set 2026-11-30 in Hostinger hPanel |
+| TLS | Let's Encrypt via the existing Caddy container — separate certs for apex and `www`, issued 2026-11-29/30, expiry 2027-02-27, automatic renewal; HSTS/nosniff/Referrer-Policy set on every app site block |
 | Direct port access | Intentionally closed: app binds `172.17.0.1:3000` (docker bridge); only Caddy listens on 80/443. Verified from outside: port 3000 refuses |
 | Co-tenants | WordPress (`nexorabooks.tech`) and `tracker.nexorabooks.tech` on the same box — do not stop or replace the Caddy container |
 | App root | `/root/nexora` — `releases/<ts>`, `current` symlink, shared `data/nexora.db`, `backups/`, `logs/` |

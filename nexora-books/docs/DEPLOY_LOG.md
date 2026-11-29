@@ -7,9 +7,9 @@ One entry per deployment of the `nexora-books` application. The static walkthrou
 - Production host: Hostinger VPS, `189.72.183.121`, Ubuntu, running as `root`
   under pm2; app root `/root/nexora`. Coexists with an existing WordPress site
   behind Caddy in Docker (Caddy is the only public web server; nginx not used).
-- Public URL today: <https://189-72-183-121.sslip.io> (Let's Encrypt via Caddy).
-  `books.nexorabooks.tech` is routed in Caddy and will serve the same app once its
-  DNS A record exists.
+- Public URL today: <https://nexorasoftwares.online> (apex + `www`, Let's Encrypt
+  via Caddy, cut over 2026-11-30). The sslip hostname still works as a fallback.
+  `books.nexorabooks.tech` stays routed for when its DNS is added.
 - Empty books by owner choice: 18-table schema, one CA administrator, no demo
   firms and no seeded super-login password in the image.
 - The deploy kit is unchanged for Lightsail use; RUNBOOK §0 records the values
@@ -27,6 +27,13 @@ One entry per deployment of the `nexora-books` application. The static walkthrou
 - Credentials rotated: n/a — admin created with `scripts/create-ca-admin.ts` (random password, written to `first-admin.txt` mode 0600 on the server; owner must change it and delete that file)
 - Rollback rehearsed: no (rollback path is `deploy/rollback.sh`; releases kept 3 deep)
 - Notes: Caddy routes `sslip` and `books.nexorabooks.tech` to `host.docker.internal:3000`; app binds `172.17.0.1` only; hourly backup cron active (`0 * * * *`); pm2 boot unit enabled. `books.nexorabooks.tech` certificate pending DNS.
+
+### 2026-11-30 — domain cutover
+
+- Change: `nexorasoftwares.online` A `@` `2.57.91.91` → `189.72.183.121` (TTL 300), edited in Hostinger hPanel → DNS Zone; `www` was already a CNAME to the apex and followed automatically.
+- Caddy: site block staged in the compose file and the live Caddyfile on 2026-11-29, reloaded after propagation; certificates issued for `nexorasoftwares.online` and `www.nexorasoftwares.online` (issuer Let's Encrypt, valid to 2027-02-27).
+- Smoke: https://nexorasoftwares.online/login 200 + HSTS/nosniff/Referrer-Policy ✓ · http → 308 https ✓ · `www` 200 ✓ · CA login lands on `/ca` with the empty practice grid ✓
+- Notes: early requests hit a stale CDN edge (hcdn headers); once the public resolver returned the VPS, all responses came from the app. Both sslip and `books.*` remain routed.
 
 ## Entry template
 
