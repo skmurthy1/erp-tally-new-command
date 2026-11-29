@@ -1,0 +1,47 @@
+# M3 quality gate: typecheck + tests + production build for Nexora Books only.
+# This repository is scoped to the ERP TALLY NEW COMMAND project, so every
+# trigger is path-filtered to the app folder rather than a monorepo prefix.
+name: nexora-books
+
+on:
+  push:
+    paths:
+      - 'nexora-books/**'
+      - '.github/workflows/nexora-books.yml'
+  pull_request:
+    paths:
+      - 'nexora-books/**'
+      - '.github/workflows/nexora-books.yml'
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: nexora-books
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXORA_DB_PATH: ${{ github.workspace }}/ci/nexora.db
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: nexora-books/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Production build
+        run: npm run build
