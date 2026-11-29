@@ -4,7 +4,7 @@
 - **Release:** Nexora Books R1 — keyboard-first GST billing and accounting for CA practices
 - **Build under order:** `nexora-books/` (Next.js 16 App Router · SQLite · Vitest)
 - **Plan of record:** `../MILESTONES.md` (gates G1–G7, milestones M0–M8)
-- **Status:** brief complete; execution blocked on owner decisions O1–O4 (host/spend, R2 exclusions, demo labelling, CA signer)
+- **Status:** brief complete. O1 resolved (Hostinger VPS, deployed 2026-11-29); O2–O4 still with the owner.
 
 ## 1. What is being delivered
 
@@ -60,7 +60,7 @@ The 185-test suite is the machine-checkable half of this script; see `TEST_REPOR
 
 ## 5. Definition of done for the order
 
-All of: M3 green (done in this tree), M4 signed (done in this tree, owner accepts mediums in `DECISIONS.md`), M5 drill executed (done) **and** backup cron installed on the chosen host (pending O1), M6 acceptance run by the owner's CA (pending O1/O4), M7 cutover card approved, M8 handover vault complete.
+All of: M3 green (done in this tree), M4 signed (done in this tree, owner accepts mediums in `DECISIONS.md`), M5 drill executed (done) **and** backup cron installed on the chosen host (**done 2026-11-29**, hourly, first artifact verified restorable), M6 acceptance run by the owner's CA (pending O4), M7 cutover card approved, M8 handover vault complete (production fields filled 2026-11-29).
 
 Items marked pending require the owner's host, account or CA. They cannot be completed from the build machine and are not represented as done anywhere in these documents.
 

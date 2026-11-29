@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ============================================================================
-# Runs ON a fresh Lightsail Ubuntu 24.04 box, once, invoked by:
-#     ./deploy/ship.sh --bootstrap
+# Runs ON a fresh Ubuntu 22.04/24.04 box (Lightsail, Hostinger, any VPS), once,
+# invoked by: ./deploy/ship.sh --bootstrap
 # Expects its own folder at $APP_ROOT/deploy (ship.sh uploads it).
 # Idempotent: safe to re-run.
 # ============================================================================
@@ -11,12 +11,15 @@ DOMAIN="${DOMAIN:?DOMAIN is required}"
 APP_ROOT="${APP_ROOT:-/home/ubuntu/nexora}"
 S3_BUCKET="${S3_BUCKET:-}"
 REGION="${REGION:-ap-south-1}"
+SKIP_NGINX="${SKIP_NGINX:-0}"
 DEPLOY_DIR="$APP_ROOT/deploy"
 
 echo "==> apt base packages"
 sudo apt-get update -y
-sudo apt-get install -y curl nginx sqlite3 build-essential \
-  python3-certbot-nginx unzip
+sudo apt-get install -y curl sqlite3 build-essential unzip
+if [ "$SKIP_NGINX" != "1" ]; then
+  sudo apt-get install -y nginx python3-certbot-nginx
+fi
 if [ -n "$S3_BUCKET" ]; then
   sudo apt-get install -y awscli
 fi
@@ -44,12 +47,16 @@ mkdir -p "$APP_ROOT"/{releases,data,incoming,backups,logs}
 chmod 700 "$APP_ROOT/data"
 
 echo "==> nginx site for $DOMAIN"
-sudo sed -e "s|__DOMAIN__|$DOMAIN|g" "$DEPLOY_DIR/nginx-nexora.conf" \
-  | sudo tee /etc/nginx/sites-available/nexora >/dev/null
-sudo ln -sfn /etc/nginx/sites-available/nexora /etc/nginx/sites-enabled/nexora
-sudo rm -f /etc/nginx/sites-enabled/default
-sudo nginx -t
-sudo systemctl reload nginx
+if [ "$SKIP_NGINX" = "1" ]; then
+  echo "   skipped: SKIP_NGINX=1 (an existing reverse proxy owns 80/443)"
+else
+  sudo sed -e "s|__DOMAIN__|$DOMAIN|g" "$DEPLOY_DIR/nginx-nexora.conf" \
+    | sudo tee /etc/nginx/sites-available/nexora >/dev/null
+  sudo ln -sfn /etc/nginx/sites-available/nexora /etc/nginx/sites-enabled/nexora
+  sudo rm -f /etc/nginx/sites-enabled/default
+  sudo nginx -t
+  sudo systemctl reload nginx
+fi
 
 echo "==> nightly integrity-checked backup, hourly copy"
 install -m 0755 "$DEPLOY_DIR/backup.sh"  /usr/local/bin/nexora-backup.sh
@@ -66,12 +73,11 @@ cat <<EOF
 
 Bootstrap complete.
 
-  Firewall: in the Lightsail console open TCP 80 and 443 only. Leave 22
+  Firewall: open TCP 80 and 443 only (the existing proxy needs them). Leave 22
   restricted to your own IP. ufw is deliberately NOT enabled here — a wrong
   rule locks you out over the one port you need.
 
-  TLS:  sudo certbot --nginx -d $DOMAIN --agree-tos -m you@example.com --redirect
-        (or use Lightsail's managed TLS certificate instead)
+$([ "$SKIP_NGINX" = "1" ] && printf '  TLS: handled by the proxy already on 80/443 (SKIP_NGINX=1);\n       point its site block at the app on 127.0.0.1:3000 or APP_BIND_HOST:3000.\n' || printf '  TLS:  sudo certbot --nginx -d %s --agree-tos -m you@example.com --redirect\n' "$DOMAIN")
 
   First deploy from your machine:  ./deploy/ship.sh
   Then seed the demo/real books:   see deploy/RUNBOOK.md step 6

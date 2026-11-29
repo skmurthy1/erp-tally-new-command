@@ -46,7 +46,7 @@ case "$MODE" in
     ssh_run "mkdir -p '$APP_ROOT/incoming' '$APP_ROOT/releases' '$APP_ROOT/data' '$APP_ROOT/backups' '$APP_ROOT/logs'"
     scp_to "$STAGE/deploy-$TS.tgz" "$SSH_TARGET:$APP_ROOT/incoming/"
     echo "==> bootstrapping the server (apt, node, pm2, nginx, cron — a few minutes)"
-    ssh_run "set -a; DOMAIN='$DOMAIN'; APP_ROOT='$APP_ROOT'; S3_BUCKET='$S3_BUCKET'; REGION='$REGION'; set +a;
+    ssh_run "set -a; DOMAIN='$DOMAIN'; APP_ROOT='$APP_ROOT'; S3_BUCKET='$S3_BUCKET'; REGION='$REGION'; SKIP_NGINX='$SKIP_NGINX'; set +a;
              tar -xzf '$APP_ROOT/incoming/deploy-$TS.tgz' -C '$APP_ROOT' &&
              bash '$APP_ROOT/deploy/bootstrap-server.sh'"
     echo
@@ -75,6 +75,7 @@ tar -czf "$STAGE/$NAME-$TS.tgz" \
   --exclude=backups \
   --exclude=tsconfig.tsbuildinfo \
   --exclude=seed-credentials.txt \
+  --exclude=first-admin.txt \
   --exclude='.env*' \
   --exclude='*.log' \
   --exclude=.git \
@@ -87,7 +88,7 @@ scp_to -q "$STAGE/$NAME-$TS.tgz" "$SSH_TARGET:$APP_ROOT/incoming/"
 
 echo "==> building and switching releases on the server"
 echo "    (the running app keeps serving until the new build passes its health check)"
-ssh_run "APP_ROOT='$APP_ROOT' KEEP_RELEASES='$KEEP_RELEASES' bash -s -- \
+ssh_run "APP_ROOT='$APP_ROOT' KEEP_RELEASES='$KEEP_RELEASES' APP_BIND_HOST='$APP_BIND_HOST' bash -s -- \
          '$APP_ROOT/incoming/$NAME-$TS.tgz'" < "$HERE/remote-deploy.sh"
 
 echo

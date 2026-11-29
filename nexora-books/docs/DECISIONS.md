@@ -130,4 +130,5 @@ Append-only. Every entry states what was chosen, what was rejected, and what it 
 | Date | Request | Requester | Disposition |
 |---|---|---|---|
 | 2026-11-29 | Add CI at repository root (`nexora-books.yml`) | build | In scope, M3 deliverable |
-| — | Host/spend (O1), R2 exclusions (O2), demo labelling (O3), CA signer (O4) | owner | **Awaiting owner** |
+| 2026-11-29 | Host/spend (O1) | owner | **Resolved** — Hostinger VPS `189.72.183.121`, shared with existing Caddy/Docker sites; app binds `172.17.0.1:3000` |
+| — | R2 exclusions (O2), demo labelling (O3), CA signer (O4) | owner | **Awaiting owner** |

@@ -6,11 +6,19 @@
 //
 // One instance only. better-sqlite3 opens data/nexora.db in WAL mode from this
 // process, so two instances (cluster mode) would fight over the same file.
+//
+// APP_ROOT and APP_BIND_HOST come from the environment so the same file works
+// on Lightsail (/home/ubuntu/nexora + 127.0.0.1) and on a VPS that already has
+// a reverse proxy in Docker (e.g. /root/nexora + 172.17.0.1, where Caddy
+// reaches the app through host.docker.internal).
+const APP_ROOT = process.env.APP_ROOT || '/home/ubuntu/nexora';
+const BIND_HOST = process.env.APP_BIND_HOST || '127.0.0.1';
+
 module.exports = {
   apps: [
     {
       name: 'nexora',
-      cwd: '/home/ubuntu/nexora/current',
+      cwd: `${APP_ROOT}/current`,
       // Called directly, with an explicit bind address. Verified against
       // node_modules/next/dist/bin/next: `-H, --hostname` defaults to
       // 0.0.0.0 and PORT is the only option with an env fallback —
@@ -19,7 +27,7 @@ module.exports = {
       // interpreter:'none' makes pm2 exec node itself, so signals reach Next
       // without an npm-shim layer in between.
       script: 'node',
-      args: 'node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000',
+      args: `node_modules/next/dist/bin/next start -H ${BIND_HOST} -p 3000`,
       interpreter: 'none',
       instances: 1,
       exec_mode: 'fork',
@@ -41,8 +49,8 @@ module.exports = {
       // A 2 GB plan has room for roughly this much after the OS and nginx.
       max_memory_restart: '700M',
 
-      error_file: '/home/ubuntu/nexora/logs/app-error.log',
-      out_file: '/home/ubuntu/nexora/logs/app-out.log',
+      error_file: `${APP_ROOT}/logs/app-error.log`,
+      out_file: `${APP_ROOT}/logs/app-out.log`,
       log_date_format: 'YYYY-MM-DD HH:mm:ss Z',
       merge_logs: true,
     },

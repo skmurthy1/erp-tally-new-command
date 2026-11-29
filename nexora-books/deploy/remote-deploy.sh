@@ -15,6 +15,9 @@ set -euo pipefail
 
 APP_ROOT="${APP_ROOT:?APP_ROOT is required}"
 KEEP_RELEASES="${KEEP_RELEASES:-3}"
+APP_BIND_HOST="${APP_BIND_HOST:-127.0.0.1}"
+# pm2 reads ecosystem.config.js in a child process; export so it can see both.
+export APP_ROOT APP_BIND_HOST
 TARBALL="${1:?usage: remote-deploy.sh <path to tarball>}"
 
 CURRENT="$APP_ROOT/current"
@@ -50,11 +53,26 @@ NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=1024}" npm run build
 
 # Only ever push schema into an empty database. drizzle-kit push --force can
 # drop columns on a populated one, so it must not run against live books.
-if [ ! -f "$APP_ROOT/data/nexora.db" ]; then
-  echo "--- empty database detected: creating schema (seeding is still a manual step)"
+# A zero-byte or "file exists, no tables" database counts as empty: `next build`
+# itself opens the DB path and can leave a fresh empty file behind (seen on the
+# first Hostinger deploy), so file existence alone is not a safe check.
+DB_TABLES="$(NEXORA_DB_CHECK="$APP_ROOT/data/nexora.db" node - 2>/dev/null <<'NODE'
+const D = require('better-sqlite3');
+try {
+  const d = new D(process.env.NEXORA_DB_CHECK, { readonly: true, fileMustExist: true });
+  const n = d.prepare("select count(*) as n from sqlite_master where type = 'table' and name not like 'sqlite_%' and name <> '__drizzle_migrations'").get().n;
+  console.log(n);
+  d.close();
+} catch (e) {
+  console.log(0);
+}
+NODE
+)"
+if [ ! -f "$APP_ROOT/data/nexora.db" ] || [ "${DB_TABLES:-0}" -eq 0 ]; then
+  echo "--- database missing or has no tables: creating schema (seeding is still a manual step)"
   npm run db:push
 else
-  echo "--- existing database left untouched"
+  echo "--- existing database left untouched ($DB_TABLES tables)"
 fi
 
 PREV="$(readlink -f "$CURRENT" 2>/dev/null || true)"
@@ -72,7 +90,7 @@ start_or_reload() {
 healthy() {
   local i code
   for i in $(seq 1 15); do
-    code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 4 http://127.0.0.1:3000/ || echo 000)"
+    code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 4 "http://$APP_BIND_HOST:3000/" || echo 000)"
     case "$code" in
       200|302|307) echo "--- health OK (HTTP $code)"; return 0 ;;
     esac

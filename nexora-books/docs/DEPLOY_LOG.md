@@ -2,11 +2,31 @@
 
 One entry per deployment of the `nexora-books` application. The static walkthrough site is a separate publication and is not logged here.
 
-## Status: no deployments yet
+## Status: live — production on Hostinger (2026-11-29)
 
-- No host has been chosen (owner decision **O1**), so no staging or production deployment has been performed.
-- The deploy kit is complete and reviewed as a kit only: `deploy/RUNBOOK.md`, `ship.sh`, `bootstrap-server.sh`, `remote-deploy.sh`, `rollback.sh`, `backup.sh`, `restore.sh`, `nginx-nexora.conf`, `ecosystem.config.js`.
-- Local previews (`npm run dev`) and the production build on this machine were used for verification; neither is a deployment.
+- Production host: Hostinger VPS, `189.72.183.121`, Ubuntu, running as `root`
+  under pm2; app root `/root/nexora`. Coexists with an existing WordPress site
+  behind Caddy in Docker (Caddy is the only public web server; nginx not used).
+- Public URL today: <https://189-72-183-121.sslip.io> (Let's Encrypt via Caddy).
+  `books.nexorabooks.tech` is routed in Caddy and will serve the same app once its
+  DNS A record exists.
+- Empty books by owner choice: 18-table schema, one CA administrator, no demo
+  firms and no seeded super-login password in the image.
+- The deploy kit is unchanged for Lightsail use; RUNBOOK §0 records the values
+  and constraints that differ on this shared-Caddy box.
+
+### 2026-11-29 — production (first deployment)
+
+- Commit / tag: working tree at 820858c + deploy-kit fixes in the follow-up commit
+- Host: Hostinger VPS, `189.72.183.121` (Ubuntu, 2 GB), app root `/root/nexora`
+- URL: https://189-72-183-121.sslip.io
+- Deployer: Qoder (owner-authorized, key-only SSH)
+- Command: `DOMAIN=189-72-183-121.sslip.io SSH_TARGET=root@189.72.183.121 APP_ROOT=/root/nexora SKIP_NGINX=1 APP_BIND_HOST=172.17.0.1 ./deploy/ship.sh --bootstrap`
+- Pre-deploy backup: n/a (empty books); post-deploy backup verified — `nexora-20261129-181751.db.gz`, `integrity_check=ok`, 18 tables, 1 user, restorable
+- Smoke: login ✓ · CA Practice grid ✓ (0 firms, empty-books state) · HTTPS + HSTS/nosniff ✓ · port 3000 closed on public IP ✓ · WordPress 200 ✓ · tracker 200 ✓
+- Credentials rotated: n/a — admin created with `scripts/create-ca-admin.ts` (random password, written to `first-admin.txt` mode 0600 on the server; owner must change it and delete that file)
+- Rollback rehearsed: no (rollback path is `deploy/rollback.sh`; releases kept 3 deep)
+- Notes: Caddy routes `sslip` and `books.nexorabooks.tech` to `host.docker.internal:3000`; app binds `172.17.0.1` only; hourly backup cron active (`0 * * * *`); pm2 boot unit enabled. `books.nexorabooks.tech` certificate pending DNS.
 
 ## Entry template
 

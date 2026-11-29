@@ -25,6 +25,53 @@ Read the downtime section at the end before you promise a client "zero".
 
 ---
 
+## 0. Where it actually runs (first deployment, 2026-11-29)
+
+The first live box is not Lightsail: it is a **Hostinger VPS (Ubuntu) at
+`189.72.183.121`**, running as `root`, sharing the machine with an existing
+WordPress site behind **Caddy in Docker**. Lightsail remains a valid target; the
+kit only needs the values below changed.
+
+| Setting | Value used |
+|---|---|
+| `SSH_TARGET` | `root@189.72.183.121` by SSH key (password login disabled afterwards) |
+| `APP_ROOT` | `/root/nexora` (releases, `current` symlink, shared `data/`, `backups/`, `logs/`) |
+| `SKIP_NGINX` | `1` — nginx is **not** installed; Caddy already owns 80/443 |
+| `APP_BIND_HOST` | `172.17.0.1` — the app binds only the docker0 bridge, never a public interface |
+| `DOMAIN` | `189-72-183-121.sslip.io` (works today); `books.nexorabooks.tech` once its DNS A record exists |
+
+With `SKIP_NGINX=1` the bootstrap installs Node 24, pm2, swap, the backup cron
+and the restore helper, but leaves the web server alone. The reverse proxy is a
+site block in the existing Caddy container:
+
+```caddyfile
+189-72-183-121.sslip.io {
+  header {
+    Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    X-Content-Type-Options "nosniff"
+    Referrer-Policy "same-origin"
+  }
+  reverse_proxy host.docker.internal:3000
+}
+```
+
+`host.docker.internal` is mapped to the bridge gateway via
+`extra_hosts: ["host.docker.internal:host-gateway"]` in that container's
+`docker-compose.yml`. **Edit the compose file, not only the live Caddyfile** —
+the compose command regenerates the Caddyfile on container recreate.
+
+Consequences to keep in mind on this box:
+
+* TLS certificates are Caddy's job. There is no certbot, no nginx site file, and
+  the `ssl_*` lines in `deploy/nginx-nexora.conf` are irrelevant here.
+* The app listens on `172.17.0.1:3000`; `curl http://189.72.183.121:3000` from
+  outside must fail. The only public entry is 443 (and 80 for ACME redirects).
+* `next build` opens the DB path and can leave a zero-byte `nexora.db` behind.
+  `remote-deploy.sh` therefore treats "file exists but has no tables" as empty
+  and runs `db:push`; it never pushes into a database that already has tables.
+
+---
+
 ## 1. Account, once
 
 1. Sign in to the AWS Console. **Billing → Budgets → create a $25 monthly
@@ -92,8 +139,10 @@ ssh -i ~/.ssh/Nexora.pem ubuntu@<static-ip>
 sudo certbot --nginx -d books.yourdomain.in --agree-tos -m you@yourdomain.in --redirect
 ```
 
-Or skip certbot and use **Lightsail's managed TLS** on a load balancer — then
-delete the `ssl_*` lines from `deploy/nginx-nexora.conf` before bootstrapping.
+Or skip certbot and use **Lightsail's managed TLS** on a load balancer — in that
+case terminate TLS at the balancer and keep this nginx site on plain HTTP.
+`nginx-nexora.conf` deliberately contains no `ssl_certificate` lines, so the
+bootstrap works before a certificate exists; certbot adds the 443 listener.
 
 ## 6. First deploy, schema, and the first login
 

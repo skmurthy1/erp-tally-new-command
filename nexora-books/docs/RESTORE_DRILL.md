@@ -34,7 +34,7 @@ The run used a copy: the live database was not modified. The generated drill fol
 
 **Proves:** the snapshot method round-trips a real database with referential integrity intact, in compressed form, on this machine. The same steps are what `deploy/restore.sh` automates on the server.
 
-**Does not prove:** that a scheduled backup is running on the production host. The hourly job is installed by `deploy/bootstrap-server.sh` when the owner provides a host (O1). Until then there is no schedule anywhere, and `MILESTONES.md` M5 rightly marks "backup schedule installed on the production host before M7" as outstanding.
+**Does not prove:** that the drill equals production backup hygiene. Since 2026-11-29 the hourly job **is** installed on the production host (Hostinger VPS) and the first artifact was independently verified: `integrity_check=ok`, 18 tables, 1 user, restorable from `nexora-20261129-181751.db.gz`. Off-box copying (S3) is still not configured.
 
 **Separate feature:** per-firm JSON backup/restore (`/api/firms/[code]/backup`, `/ca/restore`) is a client-facing export, not a whole-database restore. It is exercised in the acceptance script (step 9), not in this drill.
 
