@@ -13,7 +13,7 @@ Append-only. Every entry states what was chosen, what was rejected, and what it 
 | D7 | 2026-11-29 | Rotation script writes no audit rows | Accepted limitation |
 | D8 | 2026-11-29 | Money as SQLite `REAL` + `round2()` | Accepted — medium, owner countersign |
 | D9 | 2026-11-29 | Legacy Vite SPA and walkthrough retained, labelled demo | Open — O3 |
-| D10 | 2026-11-29 | Login input placeholder uses a fake `.test` address | Accepted — revisit before production |
+| D10 | 2026-11-29 | Login input placeholder uses a fake `.test` address | **Superseded 2026-11-30** — placeholder is now `you@yourfirm.in` |
 | D11 | 2026-11-29 | One pm2 fork, one writer | Accepted |
 | D12 | 2026-11-29 | Audit trail is a SHA-256 hash chain "lite" | Accepted — scope note |
 
@@ -105,7 +105,7 @@ Append-only. Every entry states what was chosen, what was rejected, and what it 
 
 **Why:** `.test` is a reserved, non-routable domain; it communicates the shape of an address without advertising a real account.
 
-**Cost:** cosmetic; change to a neutral label before a public launch. Recorded so the next person does not mistake it for a seeded account.
+**Cost:** cosmetic. **Updated 2026-11-30:** the site is public, so the placeholder was changed to the neutral `you@yourfirm.in`; the `.test` address survives only in local seed data, which never ships.
 
 ## D11 — One process, one writer
 

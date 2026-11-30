@@ -3,16 +3,16 @@
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { login, logout } from '@/lib/server/session';
-import { loginGuard, tooManyAttemptsMessage } from '@/lib/server/rateLimit';
+import { clientIpFrom, loginGuard, tooManyAttemptsMessage } from '@/lib/server/rateLimit';
 
 /**
- * Client IP as seen by nginx, which is the only public listener and sets
- * X-Real-IP from $remote_addr. X-Forwarded-For is not trusted directly because
- * a caller can supply it; `unknown` only occurs in local development.
+ * Client IP as seen by the reverse proxy. nginx sets X-Real-IP; the Caddy host
+ * sets X-Forwarded-For only, and Caddy rebuilds that header itself rather than
+ * trusting what the caller sent (see clientIpFrom).
  */
 async function clientIp(): Promise<string> {
   const store = await headers();
-  return store.get('x-real-ip') ?? 'unknown';
+  return clientIpFrom((name) => store.get(name));
 }
 
 export async function loginAction(formData: FormData): Promise<void> {

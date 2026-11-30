@@ -1,7 +1,8 @@
 # Architecture — Nexora Books R1
 
 - **Build:** `nexora-books/` · **Documented:** 2026-11-29
-- **Shape:** one Next.js 16 process, one SQLite file, nginx in front. Deliberately single-node for R1.
+- **Shape:** one Next.js 16 process, one SQLite file, a TLS reverse proxy in front (Caddy on the
+  current host, nginx in the Lightsail kit). Deliberately single-node for R1.
 
 ## 1. Context
 
@@ -14,7 +15,10 @@ CA staff / firm user ──HTTPS──▶ nginx ──▶ next start (127.0.0.1:
 ```
 
 - **Interactive desktop product.** Keyboard-driven; responsive is a gate (320/768/1440), not a second product.
-- **No external services.** No GSTN, no payment, no email. The only outbound need is the CA's own browser.
+- **No business dependencies.** No GSTN, no payment gateway, no telemetry. The one optional outbound
+  call is Gmail SMTP, used only to email a one-time credential to the person the CA just created or
+  reset; with no secret configured the mailer reports "not configured" and the screen still shows
+  the password (`src/lib/server/mailer.ts`).
 - **No client-side database access.** Every read and write goes through the server.
 
 ## 2. Stack
@@ -29,6 +33,7 @@ CA staff / firm user ──HTTPS──▶ nginx ──▶ next start (127.0.0.1:
 | ORM | Drizzle ORM | ^0.45.4 |
 | Migrations | drizzle-kit | ^0.31.11 |
 | Tests | Vitest | 5.1.2 |
+| Mail (optional) | nodemailer against smtp.gmail.com:465, app password in `$APP_ROOT/env.secrets` | ^7 |
 | Process manager | pm2 (fork, 1 instance) | — |
 | Reverse proxy | nginx, TLS 1.2/1.3, HSTS | — |
 
@@ -59,6 +64,7 @@ src/lib/server/     I/O and policy
   backupService.ts  per-firm JSON export/import
   importService.ts  preview → commit migration
   audit.ts          append-only hash chain
+  mailer.ts         composes and sends the one-time credential email (never throws)
   rollupService.ts, projection.ts
 
 src/db/             Drizzle schema (17 tables), client, seed, reset
@@ -68,7 +74,8 @@ scripts/            check-* harnesses, restore drill, credential rotation, expor
 deploy/             Lightsail kit: ship, bootstrap, nginx, pm2, backup, restore, rollback
 ```
 
-**Rule:** domain code never imports `db` or `next/*`. That is why 185 tests run in ~250 ms without a database.
+**Rule:** domain code never imports `db` or `next/*`. That is why the domain tests (185 of the 195)
+run in ~250 ms without a database.
 
 ## 4. Request path and tenancy
 
@@ -122,6 +129,9 @@ Load the period's vouchers → compute GSTR-1 sections, 3B with Rule 88A set-off
 
 **Pages (21):** `/`, `/login`, `/ca`, `/ca/audit`, `/ca/firms/new`, `/ca/import`, `/ca/issued`, `/ca/restore`, `/ca/users`, `/firm/[code]`, `…/masters`, `…/reports`, `…/reports/bank`, `…/reports/cash`, `…/reports/group`, `…/reports/register`, `…/returns`, `…/vouchers`, `…/vouchers/new`, `…/vouchers/[id]`, `…/vouchers/[id]/edit`.
 
+`/` is both the front door and a redirect: with no session it renders the public overview; a signed-in
+CA user is sent to `/ca`, a firm user to `/firm/<code>`. Sign-out clears the cookie and lands on `/`.
+
 **Static:** `/icon.png` (brand mark used as favicon). The same mark is imported from `src/assets/logo.png` by `src/components/Brand.tsx` and the login card, so it ships as a hashed `/_next/static/media/logo.*.png` — not from `public/`, because a public directory makes Turbopack trace the shared data volume. Everything else renders dynamically (`ƒ`) because it reads the session cookie.
 
 Contract detail for every API route: `API_CONTRACT.yaml`.
@@ -131,7 +141,10 @@ Contract detail for every API route: `API_CONTRACT.yaml`.
 - **Deploy:** `deploy/ship.sh` packs source (excludes `node_modules`, `.next`, `data`, `backups`, `.env*`, `seed-credentials.txt`), builds on the box, health-checks, flips a symlink, prunes old releases; failure rolls back automatically. Data lives outside the release tree.
 - **Backups:** hourly `VACUUM INTO` + gzip + integrity check on the box (installed by `deploy/bootstrap-server.sh`), 7-day rotation, optional S3 off-box copy. Client-firm JSON export is a separate, per-firm feature.
 - **Restore:** `deploy/restore.sh` stops the app, parks the live DB, restores, integrity-checks, restarts. The same checks run locally in `scripts/restore-drill.mjs` (report in `RESTORE_DRILL.md`).
-- **Config:** `NEXORA_DB_PATH` selects the database file (default `data/nexora.db`); `.env.example` lists names only.
+- **Config:** `NEXORA_DB_PATH` selects the database file (default `data/nexora.db`). `NEXORA_SMTP_USER` /
+  `NEXORA_SMTP_PASS` are read from `$APP_ROOT/env.secrets` by `deploy/ecosystem.config.js` into pm2's
+  env; `.env.example` lists names only. TLS and the public listener belong to the box's proxy —
+  Caddy on the current host (`deploy/RUNBOOK.md` §0), nginx in the kit.
 - **Known single-node limits:** in-process login limiter; no horizontal scale; WAL must never sit on NFS/EFS. Exit path is documented in `deploy/RUNBOOK.md` §10.
 
 ## 10. Deviations from the blueprint

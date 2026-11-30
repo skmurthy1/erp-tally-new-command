@@ -39,9 +39,10 @@ src/
   db/           schema.ts (Drizzle/SQLite), seed.ts, reset.ts
   lib/
     domain/     pure maths, no server imports: gst, gstFiling, gstReturns, voucherLifecycle, returnSnapshot, accounts, books (cash/bank/group summary/usage/register), money, date, states, types, keys (the keyboard registry), importModel + importBusy + importTally + xml (legacy parsers)
-    server/     session, tenancy guards, voucherService, firmService, backupService, returnsService, filingService, rollupService (F-10 grid + trail + user activity), importService + importHttp, projection, audit
+    server/     session, tenancy guards, voucherService, firmService, backupService, returnsService, filingService, rollupService (F-10 grid + trail + user activity), importService + importHttp, mailer (one-time credential email, optional), projection, audit
   app/
-    login/      sign-in
+    page.tsx    public front door (overview; signed-in users go to their desk)
+    login/      sign-in, links back to the overview
     ca/         CA console (F-10 company grid), firm creation, credential issue, restore, import (migration panel), users, audit trail
     firm/[code] dashboard, vouchers (day book, new, view, alter), masters, reports (statements + cash/bank/group/register), returns
     api/        backup bundle download, returns JSON/CSV export, import preview/commit
@@ -52,7 +53,7 @@ samples/        one BUSY .DAT and two Tally XML exports — what the harness tes
 
 ## Stack
 
-Next.js 16 (App Router, server components + server actions) · React 19 · Drizzle ORM over better-sqlite3 · Vitest. No external services — the database is `data/nexora.db`.
+Next.js 16 (App Router, server components + server actions) · React 19 · Drizzle ORM over better-sqlite3 · Vitest. The database is `data/nexora.db`. No GSTN, payment or messaging integration; the only optional outbound call is Gmail SMTP for credential mail (`NEXORA_SMTP_*`, see `deploy/RUNBOOK.md` §7), and issuing a login still works when it is unconfigured.
 
 ## R1 scope notes
 

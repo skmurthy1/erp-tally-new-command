@@ -2,7 +2,7 @@
 // three windows (identity, account, client), the reset behaviour and the fact
 // that a successful sign-in clears the earlier failures for that account.
 import { describe, expect, it } from 'vitest';
-import { LoginGuard, tooManyAttemptsMessage, type WindowPolicy } from '../rateLimit';
+import { LoginGuard, clientIpFrom, tooManyAttemptsMessage, type WindowPolicy } from '../rateLimit';
 
 const POLICY: Record<'identity' | 'account' | 'client', WindowPolicy> = {
   identity: { maxAttempts: 3, windowMs: 60_000 },
@@ -90,5 +90,29 @@ describe('LoginGuard', () => {
     expect(tooManyAttemptsMessage(1)).toBe('Too many sign-in attempts. Try again in 1 minute.');
     expect(tooManyAttemptsMessage(61)).toBe('Too many sign-in attempts. Try again in 2 minutes.');
     expect(tooManyAttemptsMessage(900)).not.toMatch(/email|account|exist/i);
+  });
+});
+
+describe('clientIpFrom', () => {
+  const headers = (map: Record<string, string>) => (name: string) => map[name] ?? null;
+
+  it('prefers X-Real-IP when the proxy sets it (nginx)', () => {
+    expect(clientIpFrom(headers({ 'x-real-ip': '203.0.113.9', 'x-forwarded-for': '10.0.0.1' }))).toBe(
+      '203.0.113.9',
+    );
+  });
+
+  it('falls back to the first X-Forwarded-For entry (Caddy sets only this)', () => {
+    expect(clientIpFrom(headers({ 'x-forwarded-for': '203.0.113.9, 172.17.0.1' }))).toBe('203.0.113.9');
+  });
+
+  it('trims a single-entry header and ignores empty values', () => {
+    expect(clientIpFrom(headers({ 'x-real-ip': '  ', 'x-forwarded-for': ' 203.0.113.9 ' }))).toBe(
+      '203.0.113.9',
+    );
+  });
+
+  it('reports unknown when neither header is present', () => {
+    expect(clientIpFrom(headers({}))).toBe('unknown');
   });
 });

@@ -10,7 +10,7 @@ One entry per deployment of the `nexora-books` application. The static walkthrou
 - Public URL today: <https://nexorasoftwares.online> (apex + `www`, Let's Encrypt
   via Caddy, cut over 2026-11-30). The sslip hostname still works as a fallback.
   `books.nexorabooks.tech` stays routed for when its DNS is added.
-- Empty books by owner choice: 18-table schema, one CA administrator, no demo
+- Empty books by owner choice: 17-table schema, one CA administrator, no demo
   firms and no seeded super-login password in the image.
 - The deploy kit is unchanged for Lightsail use; RUNBOOK §0 records the values
   and constraints that differ on this shared-Caddy box.
@@ -22,7 +22,7 @@ One entry per deployment of the `nexora-books` application. The static walkthrou
 - URL: https://189-72-183-121.sslip.io
 - Deployer: Qoder (owner-authorized, key-only SSH)
 - Command: `DOMAIN=189-72-183-121.sslip.io SSH_TARGET=root@189.72.183.121 APP_ROOT=/root/nexora SKIP_NGINX=1 APP_BIND_HOST=172.17.0.1 ./deploy/ship.sh --bootstrap`
-- Pre-deploy backup: n/a (empty books); post-deploy backup verified — `nexora-20261129-181751.db.gz`, `integrity_check=ok`, 18 tables, 1 user, restorable
+- Pre-deploy backup: n/a (empty books); post-deploy backup verified — `nexora-20261129-181751.db.gz`, `integrity_check=ok`, 18 tables counted by the backup script (17 app tables + one SQLite internal), 1 user, restorable
 - Smoke: login ✓ · CA Practice grid ✓ (0 firms, empty-books state) · HTTPS + HSTS/nosniff ✓ · port 3000 closed on public IP ✓ · WordPress 200 ✓ · tracker 200 ✓
 - Credentials rotated: n/a — admin created with `scripts/create-ca-admin.ts` (random password, written to `first-admin.txt` mode 0600 on the server; owner must change it and delete that file)
 - Rollback rehearsed: no (rollback path is `deploy/rollback.sh`; releases kept 3 deep)

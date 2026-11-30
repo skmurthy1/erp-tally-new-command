@@ -20,7 +20,7 @@ export default async function LoginPage({
         <form action={loginAction} className="stack">
           <label>
             Email
-            <input name="email" type="email" required autoFocus placeholder="ca.admin@nexora.test" />
+            <input name="email" type="email" required autoFocus placeholder="you@yourfirm.in" />
           </label>
           <label>
             Password

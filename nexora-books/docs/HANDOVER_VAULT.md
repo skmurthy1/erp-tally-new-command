@@ -10,7 +10,7 @@
 | Name | Nexora Books R1 |
 | Repository path | `D:/coder/ERP TALLY NEW COMMAND/nexora-books` |
 | Branch / tag | `release/r1.0` / `r1.0.0-rc1` |
-| Runtime | Node 24 (Ubuntu 24.04), pm2 fork ×1, nginx |
+| Runtime | Node 24 (Ubuntu 24.04), pm2 fork ×1, Caddy in Docker as the public proxy (nginx only in the Lightsail kit) |
 | Database | SQLite file, path from `NEXORA_DB_PATH` (default `data/nexora.db`) |
 | Static walkthrough (separate, demo only) | published separately; URL recorded at M8 — not the product |
 
@@ -47,7 +47,7 @@
 | Restore | `nexora-restore.sh` on the server; `scripts/restore-drill.mjs` locally (drill passed 2026-11-29, see `RESTORE_DRILL.md`) |
 | Monitoring | pm2 (`nexora`, fork mode, online), `deploy/ship.sh --status`, `pm2 logs nexora`; no external uptime monitor yet |
 | Log rotation | pm2 logrotate not installed; logs grow under `/root/nexora/logs/` |
-| CI | `.github/workflows/nexora-books.yml` in the public repo; green on `release/r1.0` and tag `r1.0.0-rc1` |
+| CI | `.github/workflows/nexora-books.yml` in the public repo; green on `release/r1.0` (12 runs by 2026-11-30, latest on `484ad19`) |
 | Renewal dates / costs | VPS billing is the owner's Hostinger plan; TLS renews automatically via Caddy |
 
 ## 5. Documents
@@ -59,7 +59,7 @@
 | `docs/R1_SCOPE_FREEZE.md` | In scope / R2 exclusions |
 | `docs/ARCHITECTURE.md` | System shape, modules, routes |
 | `docs/DECISIONS.md` | Decision record incl. accepted risks |
-| `docs/TEST_REPORT.md` | 185 tests, harnesses, responsive, limiter evidence |
+| `docs/TEST_REPORT.md` | 195 tests, harnesses, responsive, limiter evidence; §9 covers the 2026-11-30 changes |
 | `docs/SECURITY_AUDIT.md` | AuthZ matrix, headers, scans, findings |
 | `docs/RESTORE_DRILL.md` | Executed drill with counts |
 | `docs/DEPLOY_LOG.md` | Deployment entries (first production entry 2026-11-29) |
@@ -72,6 +72,6 @@
 3. **O3** — confirm the demo SPA and walkthrough stay labelled demo, not product.
 4. **O4** — name the CA who will sign the GST outputs at staging acceptance.
 5. Create the `books.nexorabooks.tech` A record → `189.72.183.121` (optional; sslip URL works meanwhile).
-6. Change the production CA admin password now; then delete `/root/nexora/current/first-admin.txt` on the server. Treat any password pasted into chat as exposed.
-7. Disable SSH password auth once key login is confirmed (`PasswordAuthentication no`), and rotate the root password.
+6. Change the production CA admin password now. `first-admin.txt` is already gone from the server (verified 2026-11-30). Treat any password pasted into chat as exposed.
+7. Rotate the root password (still the owner's job — choose it locally and use `passwd`). Password SSH is **closed**: on 2026-11-30 `/etc/ssh/sshd_config.d/49-nexora-hardening.conf` set `PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PermitRootLogin prohibit-password`; verified `sshd -T` and a password-only connection now gets `Permission denied (publickey)`. The file number matters — sshd uses the **first** value it reads, and `50-cloud-init.conf` says `yes`.
 8. Push the release branch to GitHub so CI runs; run `gitleaks` there before tagging in the remote. **DONE** — public repo `skmurthy1/erp-tally-new-command`, CI green; re-run gitleaks before any new tag.

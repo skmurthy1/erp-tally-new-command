@@ -4,7 +4,7 @@
 - **Release:** Nexora Books R1 — keyboard-first GST billing and accounting for CA practices
 - **Build under order:** `nexora-books/` (Next.js 16 App Router · SQLite · Vitest)
 - **Plan of record:** `../MILESTONES.md` (gates G1–G7, milestones M0–M8)
-- **Status:** brief complete. O1 resolved (Hostinger VPS, deployed 2026-11-29); O2–O4 still with the owner.
+- **Status:** brief complete and live at <https://nexorasoftwares.online> (Hostinger VPS, deployed 2026-11-29; public front page added 2026-11-30). O1 resolved; O2–O4 still with the owner.
 
 ## 1. What is being delivered
 
@@ -56,7 +56,7 @@ npm run build && npm start
 | 9 | Backup the firm (API `/api/firms/<code>/backup` or `scripts/export-backup.ts`) | JSON bundle downloads; restoring it creates/refreshes the firm without touching other firms |
 | 10 | `node scripts/restore-drill.mjs` | Exit 0; integrity ok; 0 FK violations; every table count matches; postings Dr = Cr |
 
-The 185-test suite is the machine-checkable half of this script; see `TEST_REPORT.md`.
+The 195-test suite is the machine-checkable half of this script; see `TEST_REPORT.md`.
 
 ## 5. Definition of done for the order
 

@@ -146,3 +146,24 @@ export function tooManyAttemptsMessage(retryAfterSeconds: number): string {
 
 /** One guard per server process, shared by every login action invocation. */
 export const loginGuard = new LoginGuard();
+
+/**
+ * Client address for the throttle counters.
+ *
+ * nginx sets X-Real-IP; Caddy (the proxy on the current host) does not — it only
+ * appends the client to X-Forwarded-For, which it rebuilds itself rather than
+ * trusting the caller. Without this fallback every request arrived as
+ * "unknown", so the 30-per-window client counter was shared by the whole
+ * internet and an attacker could lock everyone out.
+ *
+ * X-Forwarded-For is read left-to-right (the original client is first). When
+ * neither header is present — a direct request in development — the caller gets
+ * "unknown", which is safe: it only ever groups unknown callers together.
+ */
+export function clientIpFrom(get: (name: string) => string | null): string {
+  const real = get('x-real-ip')?.trim();
+  if (real) return real;
+  const forwarded = get('x-forwarded-for') ?? '';
+  const first = forwarded.split(',')[0]?.trim();
+  return first || 'unknown';
+}

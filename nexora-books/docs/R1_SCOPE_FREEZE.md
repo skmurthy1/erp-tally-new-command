@@ -70,14 +70,24 @@ These are absent by design and must not be added to R1:
 | Login rate limiter is in-process | Correct for one pm2 fork; needs a shared store before multi-instance | `DECISIONS.md` (D2) |
 | Rotation script writes no audit rows | Use the CA reset flow in production | `DECISIONS.md` (D7) |
 
-## 4. Freeze rule
+## 4. Post-freeze additions (2026-11-30)
+
+Three owner-requested changes landed after the freeze. They extend the surface, not the data model, and are in scope for R1:
+
+| Addition | Why | Evidence |
+|---|---|---|
+| Public overview at `/` | The domain opened on a password box and said nothing about the product; the owner asked for a front page. A signed-in user still lands on their desk. | `TEST_REPORT.md` §9; live smoke in `DEPLOY_LOG.md` |
+| One-time credential email (Gmail SMTP) | The CA issues logins for clients; emailing the password is a hand-off, not a filing dependency. Optional: without a secret the screen still shows it. | `mailer.test.ts`, `RUNBOOK.md` §7 |
+| Sign-out lands on `/` | With `/` public, `/login` after sign-out dropped the user on the page they just left. | `TEST_REPORT.md` §9 |
+
+## 5. Freeze rule
 
 1. Any new work request is logged in `DECISIONS.md` with date and requester.
 2. In-scope defects are fixed inside the release branch.
 3. Anything touching the exclusion list stops until a re-scope is signed.
 4. The demo sites stay labelled; they are not the product (O3).
 
-## 5. Signature
+## 6. Signature
 
 | Item | Owner decision | Date |
 |---|---|---|

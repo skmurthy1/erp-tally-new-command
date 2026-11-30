@@ -72,6 +72,12 @@ Consequences to keep in mind on this box:
 * `next build` opens the DB path and can leave a zero-byte `nexora.db` behind.
   `remote-deploy.sh` therefore treats "file exists but has no tables" as empty
   and runs `db:push`; it never pushes into a database that already has tables.
+* SSH is key-only since 2026-11-30: `/etc/ssh/sshd_config.d/49-nexora-hardening.conf`
+  sets `PasswordAuthentication no` and `PermitRootLogin prohibit-password`. The
+  `49-` prefix is deliberate — sshd takes the **first** value it reads, and
+  `50-cloud-init.conf` still says `yes`. Check with `sshd -T | grep passwordauth`.
+* Sessions stay open until the box restarts or they expire (30 days) — signing
+  out deletes the row; there is no "sign out everywhere" button.
 
 ---
 

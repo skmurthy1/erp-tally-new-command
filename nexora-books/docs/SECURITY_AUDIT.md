@@ -2,7 +2,7 @@
 
 - **Scope:** `nexora-books/` application, its five API routes, the deploy kit, and the release artifact definition
 - **Method:** every auth path read in source (not assumed), live login-limit run, dependency audit, ignore/tracked-file scan, deploy-kit review
-- **Result:** **0 critical, 0 high open.** Three medium risks accepted in writing (`DECISIONS.md` D2, D7, D8); two low notes (D10, no CSP yet).
+- **Result:** **0 critical, 0 high open in the application.** Three medium risks accepted in writing (`DECISIONS.md` D2, D7, D8); no CSP yet; D10 closed 2026-11-30. One host-level high — SSH accepted passwords and root password login — was closed on 2026-11-30 (finding 7).
 
 ## 1. Authentication
 
@@ -18,7 +18,7 @@
 
 ## 2. Login throttling
 
-Fixed windows keyed `email|ip` (5/15 min), `email` across IPs (10/15 min), `ip` (30/15 min). Only failures increment; success clears identity and account; expired windows prune. Client IP is taken from nginx `X-Real-IP`; `X-Forwarded-For` is not trusted.
+Fixed windows keyed `email|ip` (5/15 min), `email` across IPs (10/15 min), `ip` (30/15 min). Only failures increment; success clears identity and account; expired windows prune. `clientIpFrom()` prefers nginx's `X-Real-IP` and falls back to the first `X-Forwarded-For` entry, which is what Caddy (the proxy on the current host) sets — Caddy rebuilds that header itself instead of trusting the caller, so it is not spoofable in this path. Before 2026-11-30 the Caddy host delivered every request as `unknown`, which pooled all visitors into one 30-attempt client bucket; four tests now pin the header handling.
 
 Live evidence (running app, 2026-11-29): attempts 1–5 returned the generic error; attempt 6 returned `Too many sign-in attempts. Try again in 15 minutes.`
 
@@ -42,7 +42,7 @@ Unknown firm codes return 404; unauthorized firms return 403 without revealing d
 
 ## 4. Audit trail
 
-Append-only `audit_events`, each row hashing the previous row's hash plus a canonical payload (SHA-256). Login, logout, voucher create/alter/cancel, import, filings, snapshots and credential issues record events. `/ca/audit` verifies the chain on load and reports the first break; the import, lifecycle and filing harnesses all end with "audit hash chain still verifies".
+Append-only `audit_events`, each row hashing the previous row's hash plus a canonical payload (SHA-256). Login, voucher create/alter/cancel, import, filings, snapshots and credential issues record events; sign-out deletes the session row and writes no audit event. `/ca/audit` verifies the chain on load and reports the first break; the import, lifecycle and filing harnesses all end with "audit hash chain still verifies".
 
 **Scope note (D12):** this detects casual tampering; it is not a certified EDP audit product. Database write access can rewrite the chain from a chosen point — file permissions, off-box backups and disk snapshots are the real defence.
 
@@ -80,7 +80,8 @@ From `deploy/nginx-nexora.conf` and `deploy/ecosystem.config.js`:
 | 2 | Medium | In-process rate limiter resets on restart / not multi-instance | Accepted — D2; shared store before scaling |
 | 3 | Medium | Rotation script leaves no audit rows | Accepted limitation — D7; use CA reset flow in production |
 | 4 | Low | No CSP header | Add report-only CSP at first deploy |
-| 5 | Low | Login email placeholder `ca.admin@nexora.test` | Cosmetic — D10; replace before public launch |
+| 5 | Low | Login email placeholder `ca.admin@nexora.test` | **Fixed 2026-11-30** — placeholder is now `you@yourfirm.in` |
 | 6 | Info | gitleaks not executed locally | Run on pushed branch at M1 |
+| 7 | High (host) | SSH accepted passwords and root password login on the production box | **Fixed 2026-11-30** — `49-nexora-hardening.conf`: `PasswordAuthentication no`, `PermitRootLogin prohibit-password`; password-only connection refused. Root password rotation remains with the owner |
 
 No open critical or high items. Nothing in the application accepts a path from the user into the filesystem, evaluates user code, or renders user HTML unescaped; imports are parsed as text/XML and normalized, and the import parser rejects oversized bodies with 413.
