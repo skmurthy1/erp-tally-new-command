@@ -67,6 +67,16 @@ case "$MODE" in
     ;;
 esac
 
+# A typo in APP_BIND_HOST once took the site down for minutes: Next cannot bind
+# an address the box does not own, health failed, and the rollback inherited the
+# same bad env. Fail here, before anything is uploaded.
+if ! ssh_run "ip -o -4 addr show | grep -qw '$APP_BIND_HOST'"; then
+  echo "!! APP_BIND_HOST=$APP_BIND_HOST is not an interface address on $SSH_TARGET" >&2
+  echo "   configured:" >&2
+  ssh_run "ip -o -4 addr show | awk '{print \$2, \$4}'" | sed 's/^/   /' >&2
+  exit 2
+fi
+
 echo "==> packing source (no node_modules, no .next, no data, no backups, no credentials)"
 tar -czf "$STAGE/$NAME-$TS.tgz" \
   --exclude=node_modules \

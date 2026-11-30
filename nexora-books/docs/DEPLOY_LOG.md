@@ -42,6 +42,14 @@ One entry per deployment of the `nexora-books` application. The static walkthrou
 - Smoke: https://nexorasoftwares.online/login 200, logo 200 `image/png` 1990 B, `/icon.png` 200 · topbar logo + "Nexora Books" visible on `/ca` · running process holds `/root/nexora/data/nexora.db` (+WAL/SHM) · release has no `data` dir · DB left untouched (17 tables) · health 307 → login.
 - Rollback: not needed; previous release kept by the pruner.
 
+### 2026-11-30 — credential mail (Gmail SMTP) + reset-redirect fix
+
+- Commits: `47826b9` (reset/create/issue no longer swallow the `NEXT_REDIRECT` from the one-time screen) and `4f0257e` (mailer).
+- Mail: `src/lib/server/mailer.ts` sends each one-time password from `skmurthy1@gmail.com` over `smtp.gmail.com:465` using a 16-character app password. The secret lives in `/root/nexora/env.secrets` (mode 600, beside `releases/`), parsed into pm2's `env` by `deploy/ecosystem.config.js`; it is never in a release, git, or a command line. Missing secret = mail off, screen still shows the password.
+- Smoke (live): reset a temporary admin through `POST /ca/users` → 303 `/ca/issued`, screen read "emailed to skmurthy1@gmail.com"; Gmail accepted (`250 … gsmtp`); `pm2 env 0` carries `NEXORA_SMTP_PASS`; temporary admin, its sessions and audit rows removed afterwards; DB back to 2 users, `foreign_key_check` clean.
+- Incident: first ship used `APP_BIND_HOST=172.0.0.1` (typo) — Next could not bind, health failed, and the rollback inherited the same env, so the site was down for about four minutes (07:28–07:32 UTC). Recovery: `pm2 reload ecosystem.config.js --update-env` with the correct `172.17.0.1`, then a clean ship. `deploy/ship.sh` now refuses to upload unless `APP_BIND_HOST` is an address on the target (`ip -o -4 addr show | grep -qw`).
+- Rollback: exercised by the incident; no data loss (DB untouched throughout).
+
 ## Entry template
 
 When a deployment happens, append:
