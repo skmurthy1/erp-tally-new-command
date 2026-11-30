@@ -60,6 +60,11 @@ function fail(formData: FormData, error: string): never {
 
 export async function createFirmAction(formData: FormData): Promise<void> {
   const user = await requireCaUser();
+  // The one-time credential screen lives OUTSIDE the try: showCredentialsOnce
+  // redirects, and redirect() throws NEXT_REDIRECT. Caught here, that throw turns
+  // a successful create into "Could not create the firm" (and a duplicate firm on
+  // retry). Same rule for the two actions below.
+  let issued: IssuedCredential[];
   try {
     const firm = await createClientFirmWithMasters(
       {
@@ -77,7 +82,7 @@ export async function createFirmAction(formData: FormData): Promise<void> {
     );
 
     const ownerEmail = String(formData.get('ownerEmail') ?? '').trim();
-    const issued: IssuedCredential[] = [];
+    issued = [];
     if (ownerEmail) {
       const owner = await issueUser(
         {
@@ -91,18 +96,19 @@ export async function createFirmAction(formData: FormData): Promise<void> {
       );
       issued.push({ label: `${firm.name} — owner`, email: owner.email, role: owner.role, password: owner.password });
     }
-    await showCredentialsOnce(
-      issued.length > 0
-        ? issued
-        : [{ label: `${firm.name} created`, email: '—', role: '—', password: '(no user issued)' }],
-    );
+    if (issued.length === 0) {
+      issued = [{ label: `${firm.name} created`, email: '—', role: '—', password: '(no user issued)' }];
+    }
   } catch (error) {
+    if (!(error instanceof FirmError)) console.error('[ca] create firm failed', error);
     fail(formData, error instanceof FirmError ? error.message : 'Could not create the firm');
   }
+  await showCredentialsOnce(issued);
 }
 
 export async function issueUserAction(formData: FormData): Promise<void> {
   const user = await requireCaUser();
+  let credential: IssuedCredential;
   try {
     const issued = await issueUser(
       {
@@ -114,29 +120,31 @@ export async function issueUserAction(formData: FormData): Promise<void> {
       },
       { userId: user.userId, name: user.name, role: user.role },
     );
-    await showCredentialsOnce([
-      { label: 'New user', email: issued.email, role: issued.role, password: issued.password },
-    ]);
+    credential = { label: 'New user', email: issued.email, role: issued.role, password: issued.password };
   } catch (error) {
+    if (!(error instanceof FirmError)) console.error('[ca] issue user failed', error);
     fail(formData, error instanceof FirmError ? error.message : 'Could not issue the user');
   }
+  await showCredentialsOnce([credential]);
 }
 
 export async function resetPasswordAction(formData: FormData): Promise<void> {
   const user = await requireCaUser();
+  let password: string;
   try {
-    const password = await resetUserPassword(Number(formData.get('userId')), {
+    password = await resetUserPassword(Number(formData.get('userId')), {
       userId: user.userId,
       name: user.name,
       role: user.role,
       caFirmId: user.caFirmId,
     });
-    await showCredentialsOnce([
-      { label: 'Password reset — new password', email: String(formData.get('email') ?? ''), role: '', password },
-    ]);
   } catch (error) {
+    if (!(error instanceof FirmError)) console.error('[ca] password reset failed', error);
     fail(formData, error instanceof FirmError ? error.message : 'Could not reset the password');
   }
+  await showCredentialsOnce([
+    { label: 'Password reset — new password', email: String(formData.get('email') ?? ''), role: '', password },
+  ]);
 }
 
 /** F-10 column 1 — the star. Pinning is the CA's own view state, so it needs no
