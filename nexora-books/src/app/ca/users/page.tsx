@@ -170,6 +170,7 @@ export default async function CaUsersPage({
                     <form action={resetPasswordAction} className="inline">
                       <input type="hidden" name="userId" value={row.userId} />
                       <input type="hidden" name="email" value={row.email} />
+                      <input type="hidden" name="name" value={row.name} />
                       <input type="hidden" name="__back" value="/ca/users" />
                       <button type="submit" className="danger">
                         Reset password

@@ -17,6 +17,25 @@ const BIND_HOST = process.env.APP_BIND_HOST || '127.0.0.1';
 // not inside a release, so the database survives every deploy and rollback.
 const DB_PATH = process.env.NEXORA_DB_PATH || `${APP_ROOT}/data/nexora.db`;
 
+// Secrets ride beside releases/, never inside one: a deploy replaces
+// releases/<ts> wholesale, so a SMTP password stored there would vanish on the
+// next ship. The file is chmod 600, owned by root, and never in git.
+const fs = require('fs');
+function readEnvFile(file) {
+  try {
+    const out = {};
+    for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
+      const match = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/.exec(line);
+      if (!match || line.trim().startsWith('#')) continue;
+      out[match[1]] = match[2].replace(/^(["'])(.*)\1$/, '$2');
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+const SECRETS = readEnvFile(process.env.NEXORA_ENV_FILE || `${APP_ROOT}/env.secrets`);
+
 module.exports = {
   apps: [
     {
@@ -40,6 +59,7 @@ module.exports = {
         // (src/lib/server/session.ts:158).
         NODE_ENV: 'production',
         NEXORA_DB_PATH: DB_PATH,
+        ...SECRETS,
       },
 
       // Give SQLite a chance to checkpoint and close on reload/restart.

@@ -193,7 +193,40 @@ Verify in a browser at `https://books.yourdomain.in`:
    curl -s -o /dev/null -w '%{http_code}\n' http://<static-ip>:3000/   # must fail
    ```
 
-## 7. Backups — the part that actually buys uptime
+## 7. Credential mail (Gmail SMTP)
+
+The CA console emails each one-time password as it is issued, from the Gmail
+account in `NEXORA_SMTP_USER`. The credential is a 16-character **app password**
+(Google account → Security → 2-Step Verification → App passwords), never the
+account password.
+
+It lives in `$APP_ROOT/env.secrets`, beside `releases/` — not inside a release,
+because every ship replaces the release directory wholesale:
+
+```bash
+umask 077
+printf 'NEXORA_SMTP_USER=skmurthy1@gmail.com\nNEXORA_SMTP_PASS=abcdefghijklmnop\n' \
+  > "$APP_ROOT/env.secrets"
+chmod 600 "$APP_ROOT/env.secrets"
+./deploy/ship.sh        # deploy/ecosystem.config.js reads the file into pm2's env
+```
+
+`ecosystem.config.js` parses that file (KEY=VALUE lines) into the pm2 `env`, so
+`NEXORA_SMTP_PASS` reaches the Next process without ever being in git, in a
+release, or on a command line visible in `ps`. With the file absent or the
+password empty the mailer reports "email is not configured" on the one-time
+screen and issuing a login still works — mail is a hand-off, not a dependency.
+
+Check it after a deploy without sending anything to a client:
+
+```bash
+pm2 env 0 | grep -c NEXORA_SMTP_PASS   # 1 means the secret reached the process
+```
+
+Then reset a test account in **Users & access**; the one-time screen shows
+"emailed to …" next to the password, and the message lands in that inbox.
+
+## 8. Backups — the part that actually buys uptime
 
 Already installed by bootstrap: hourly, integrity-checked, on-box copies in
 `~/nexora/backups`, 7-day rotation, and `latest.txt` pointing at the newest good
@@ -217,7 +250,7 @@ It stops the app, parks the live database under `data/pre-restore-<stamp>`,
 restores, integrity-checks, restarts, and tells you what to verify as a CA.
 Do it once now, and once a quarter.
 
-## 8. Day-2 deploys
+## 9. Day-2 deploys
 
 ```bash
 ./deploy/ship.sh                 # build new release → health check → flip → prune
@@ -227,7 +260,7 @@ Do it once now, and once a quarter.
 If a deploy is bad, `remote-deploy.sh` has already rolled itself back and said
 so. Manual version: `bash ~/nexora/deploy/rollback.sh` — seconds, no rebuild.
 
-## 9. Watching it
+## 10. Watching it
 
 ```bash
 pm2 ls; pm2 logs nexora --lines 100
@@ -239,7 +272,7 @@ tail -5 ~/nexora/logs/backup.log
 Enable Lightsail **metrics** (CPU/network) and an HTTPS health check on the
 domain. Turn on log rotation for `~/nexora/logs/*.log` if you keep the box long.
 
-## 10. What "zero downtime" honestly means here
+## 11. What "zero downtime" honestly means here
 
 | Operation | Real impact today |
 |---|---|
@@ -265,7 +298,7 @@ To get literal zero downtime you must move the data off the local disk:
 Rule of thumb: **Lightsail for the pilot and your own practice; the RDS/ECS
 port the day a client's statutory books must survive a failed instance.**
 
-## 11. Cost
+## 12. Cost
 
 | Item | Monthly |
 |---|---|
@@ -277,7 +310,7 @@ port the day a client's statutory books must survive a failed instance.**
 | **Path A total** | **≈ $12** |
 | Path B: RDS t4g.micro Multi-AZ + 2 Fargate tasks + ALB | ≈ $90–180 |
 
-## 12. Security notes specific to this app
+## 13. Security notes specific to this app
 
 * **There are no GSTN credentials anywhere** — R1 prepares and exports returns,
   the CA files on the portal. Nothing to store, nothing to leak. Keep it that way.

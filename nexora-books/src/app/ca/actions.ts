@@ -11,6 +11,7 @@ import {
 } from '@/lib/server/firmService';
 import { restoreBundle, BackupError } from '@/lib/server/backupService';
 import { toggleCompanyPin } from '@/lib/server/rollupService';
+import { sendCredentialEmail, type CredentialMail } from '@/lib/server/mailer';
 import type { Role } from '@/lib/domain/types';
 
 const ISSUED_COOKIE = 'nexora_issued';
@@ -20,6 +21,8 @@ export interface IssuedCredential {
   email: string;
   role: string;
   password: string;
+  /** Outcome of the Gmail hand-off; the screen always shows the password too. */
+  delivery?: string;
 }
 
 /** One-time display of generated passwords: short-lived httpOnly cookie,
@@ -65,6 +68,7 @@ export async function createFirmAction(formData: FormData): Promise<void> {
   // a successful create into "Could not create the firm" (and a duplicate firm on
   // retry). Same rule for the two actions below.
   let issued: IssuedCredential[];
+  let mail: CredentialMail | null = null;
   try {
     const firm = await createClientFirmWithMasters(
       {
@@ -82,19 +86,21 @@ export async function createFirmAction(formData: FormData): Promise<void> {
     );
 
     const ownerEmail = String(formData.get('ownerEmail') ?? '').trim();
+    const ownerName = String(formData.get('ownerName') ?? firm.name);
     issued = [];
     if (ownerEmail) {
       const owner = await issueUser(
         {
           caFirmId: user.caFirmId,
           email: ownerEmail,
-          name: String(formData.get('ownerName') ?? firm.name),
+          name: ownerName,
           role: 'firm_owner',
           defaultClientFirmId: firm.id,
         },
         { userId: user.userId, name: user.name, role: user.role },
       );
       issued.push({ label: `${firm.name} — owner`, email: owner.email, role: owner.role, password: owner.password });
+      mail = { to: owner.email, name: ownerName, password: owner.password, headline: `Your firm owner login for ${firm.name}` };
     }
     if (issued.length === 0) {
       issued = [{ label: `${firm.name} created`, email: '—', role: '—', password: '(no user issued)' }];
@@ -103,12 +109,16 @@ export async function createFirmAction(formData: FormData): Promise<void> {
     if (!(error instanceof FirmError)) console.error('[ca] create firm failed', error);
     fail(formData, error instanceof FirmError ? error.message : 'Could not create the firm');
   }
+  // Sending happens after the write is committed and outside the try: a slow or
+  // refused mail must not turn a created firm into an error screen.
+  if (mail) issued[0].delivery = (await sendCredentialEmail(mail)).detail;
   await showCredentialsOnce(issued);
 }
 
 export async function issueUserAction(formData: FormData): Promise<void> {
   const user = await requireCaUser();
   let credential: IssuedCredential;
+  let mail: CredentialMail | null = null;
   try {
     const issued = await issueUser(
       {
@@ -121,15 +131,18 @@ export async function issueUserAction(formData: FormData): Promise<void> {
       { userId: user.userId, name: user.name, role: user.role },
     );
     credential = { label: 'New user', email: issued.email, role: issued.role, password: issued.password };
+    mail = { to: issued.email, name: issued.name, password: issued.password, headline: 'Your Nexora Books login' };
   } catch (error) {
     if (!(error instanceof FirmError)) console.error('[ca] issue user failed', error);
     fail(formData, error instanceof FirmError ? error.message : 'Could not issue the user');
   }
+  credential.delivery = (await sendCredentialEmail(mail)).detail;
   await showCredentialsOnce([credential]);
 }
 
 export async function resetPasswordAction(formData: FormData): Promise<void> {
   const user = await requireCaUser();
+  const email = String(formData.get('email') ?? '');
   let password: string;
   try {
     password = await resetUserPassword(Number(formData.get('userId')), {
@@ -142,8 +155,16 @@ export async function resetPasswordAction(formData: FormData): Promise<void> {
     if (!(error instanceof FirmError)) console.error('[ca] password reset failed', error);
     fail(formData, error instanceof FirmError ? error.message : 'Could not reset the password');
   }
+  const delivery = (
+    await sendCredentialEmail({
+      to: email,
+      name: String(formData.get('name') ?? ''),
+      password,
+      headline: 'Your Nexora Books password has been reset',
+    })
+  ).detail;
   await showCredentialsOnce([
-    { label: 'Password reset — new password', email: String(formData.get('email') ?? ''), role: '', password },
+    { label: 'Password reset — new password', email, role: '', password, delivery },
   ]);
 }
 

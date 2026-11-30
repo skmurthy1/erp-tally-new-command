@@ -10,6 +10,7 @@ interface IssuedCredential {
   email: string;
   role: string;
   password: string;
+  delivery?: string;
 }
 
 export default async function IssuedPage() {
@@ -30,8 +31,9 @@ export default async function IssuedPage() {
       <h1>Credentials issued</h1>
       <div className="credentials">
         <p>
-          <strong>Shown once, never stored in plain text.</strong> Hand these over out-of-band
-          (email/SMS/WhatsApp). The user must change the password after first login.
+          <strong>Shown once, never stored in plain text.</strong> A copy is emailed when the mailer
+          is configured; otherwise hand these over out-of-band (phone/SMS/WhatsApp). The user must
+          change the password after first login.
         </p>
         <table>
           <tbody>
@@ -43,6 +45,7 @@ export default async function IssuedPage() {
                   <span className="badge">{row.role}</span>
                 </td>
                 <td className="pw">{row.password}</td>
+                <td className="small muted">{row.delivery ?? ''}</td>
               </tr>
             ))}
           </tbody>
