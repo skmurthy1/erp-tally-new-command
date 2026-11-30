@@ -50,6 +50,14 @@ One entry per deployment of the `nexora-books` application. The static walkthrou
 - Incident: first ship used `APP_BIND_HOST=172.0.0.1` (typo) — Next could not bind, health failed, and the rollback inherited the same env, so the site was down for about four minutes (07:28–07:32 UTC). Recovery: `pm2 reload ecosystem.config.js --update-env` with the correct `172.17.0.1`, then a clean ship. `deploy/ship.sh` now refuses to upload unless `APP_BIND_HOST` is an address on the target (`ip -o -4 addr show | grep -qw`).
 - Rollback: exercised by the incident; no data loss (DB untouched throughout).
 
+### 2026-11-30 — public landing page at `/`
+
+- Commit: `5d5d238` (release `20261130103803`)
+- Change: `/` answered a signed-out visitor with a 307 to `/login`, so the domain opened on a password box and said nothing about the product. It now serves a public page — headline, a sample balanced trial balance (11,91,200.00 both sides), the four capabilities and three sign-in buttons — while a signed-in user is still redirected to `/ca` or `/firm/<code>` exactly as before.
+- Smoke (live): `https://nexorasoftwares.online/` 200 + HSTS/nosniff/Referrer-Policy ✓ · hero, sample table and CTA text present in the HTML ✓ · `/login` 200 ✓ · `/ca` 307 → login when signed out ✓ · port 3000 closed on the public IP ✓ · process holds `data/nexora.db` ✓ · DB unchanged (17 tables, 2 users) ✓ · hourly backup `20261130-100001` integrity=ok ✓
+- Note: verified at 1440 px and 390 px locally (topbar keeps the brand and Sign in on one line; hero stacks under 860 px).
+- Rollback: not needed.
+
 ## Entry template
 
 When a deployment happens, append:
