@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { loginAction } from '../actions';
 import logo from '@/assets/logo.png';
 
@@ -31,6 +32,9 @@ export default async function LoginPage({
         </form>
         <p className="muted small" style={{ marginTop: 14 }}>
           Logins are issued by your CA firm. Ask them if you cannot sign in.
+        </p>
+        <p className="muted small">
+          <Link href="/">← Back to overview</Link>
         </p>
       </div>
     </main>

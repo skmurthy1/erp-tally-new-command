@@ -36,5 +36,6 @@ export async function loginAction(formData: FormData): Promise<void> {
 
 export async function logoutAction(): Promise<void> {
   await logout();
-  redirect('/login');
+  // Signing out now lands on the public front door, not the password box.
+  redirect('/');
 }
