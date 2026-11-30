@@ -66,6 +66,14 @@ One entry per deployment of the `nexora-books` application. The static walkthrou
 - Local evidence: a temporary CA admin was created, signed in through the real form (303 → `/`, `/ca` 200), the Sign out form returned 303 `Location: /`, after which `/` served the landing page and `/ca` returned 307 → login. Temporary user, its sessions and audit rows were removed; local `foreign_key_check` clean, 5 users.
 - Rollback: not needed.
 
+### 2026-11-30 — login limiter reads the visitor through Caddy
+
+- Commit: `4a63763` (release `20261130180132`, previous `20261130110024`)
+- Change: the limiter keyed only on `X-Real-IP`, which Caddy does not set, so every live request counted as `unknown` in one shared 30-attempt client bucket. `clientIpFrom()` now prefers `X-Real-IP`, falls back to the first `X-Forwarded-For` hop, else `unknown` (4 new unit tests, 195 total). Also the login placeholder is now `you@yourfirm.in`.
+- Smoke (live): `/` 200 · `/login` 200 and serves `placeholder="you@yourfirm.in"` ✓ · `/ca` 307 → login ✓ · six sequential bad sign-ins for a throwaway address: first five "Email or password is incorrect", sixth "Too many sign-in attempts. Try again in 15 minutes." ✓ · deployed chunk `src_app_actions_ts_*.js` contains the `x-real-ip` → `x-forwarded-for` fallback ✓ · health check HTTP 200, DB untouched (17 tables).
+- Local gates before the release: `typecheck` 0 · `npm test` 195/195 · `npm run build` 0 · CI run 13 on `4a63763` success.
+- Rollback: not needed.
+
 ## Entry template
 
 When a deployment happens, append:
