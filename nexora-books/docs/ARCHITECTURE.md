@@ -122,7 +122,7 @@ Load the period's vouchers → compute GSTR-1 sections, 3B with Rule 88A set-off
 
 **Pages (21):** `/`, `/login`, `/ca`, `/ca/audit`, `/ca/firms/new`, `/ca/import`, `/ca/issued`, `/ca/restore`, `/ca/users`, `/firm/[code]`, `…/masters`, `…/reports`, `…/reports/bank`, `…/reports/cash`, `…/reports/group`, `…/reports/register`, `…/returns`, `…/vouchers`, `…/vouchers/new`, `…/vouchers/[id]`, `…/vouchers/[id]/edit`.
 
-**Static:** `/icon.svg`. Everything else renders dynamically (`ƒ`) because it reads the session cookie.
+**Static:** `/icon.png` (brand mark used as favicon). The same mark is imported from `src/assets/logo.png` by `src/components/Brand.tsx` and the login card, so it ships as a hashed `/_next/static/media/logo.*.png` — not from `public/`, because a public directory makes Turbopack trace the shared data volume. Everything else renders dynamically (`ƒ`) because it reads the session cookie.
 
 Contract detail for every API route: `API_CONTRACT.yaml`.
 

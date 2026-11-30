@@ -6,10 +6,12 @@
 # serving, flip the `current` symlink, reload, health-check, roll back
 # automatically if the new build does not answer.
 #
-# The SQLite database lives OUTSIDE every release, at $APP_ROOT/data, and each
-# release gets a symlink there — because src/db/index.ts resolves
-# path.join(process.cwd(), 'data'). A deploy can therefore never touch client
-# books, and rollback is one symlink.
+# The SQLite database lives OUTSIDE every release, at $APP_ROOT/data. Releases
+# carry NO data symlink: Turbopack's whole-project trace (triggered once the app
+# imports static assets) follows a symlinked data/ outside the release root and
+# aborts the build with "Symlink data/nexora.db could not be resolved". Instead
+# the shared path is passed at runtime through NEXORA_DB_PATH (ecosystem.config.js
+# and the export below). A deploy can therefore never touch client books.
 # ============================================================================
 set -euo pipefail
 
@@ -18,6 +20,8 @@ KEEP_RELEASES="${KEEP_RELEASES:-3}"
 APP_BIND_HOST="${APP_BIND_HOST:-127.0.0.1}"
 # pm2 reads ecosystem.config.js in a child process; export so it can see both.
 export APP_ROOT APP_BIND_HOST
+# Runtime DB path: outside the release, shared across deploys.
+export NEXORA_DB_PATH="${NEXORA_DB_PATH:-$APP_ROOT/data/nexora.db}"
 TARBALL="${1:?usage: remote-deploy.sh <path to tarball>}"
 
 CURRENT="$APP_ROOT/current"
@@ -34,10 +38,9 @@ echo "--- unpack"
 mkdir -p "$REL"
 tar -xzf "$TARBALL" -C "$REL" --strip-components=1
 
-# The data symlink: drop anything the tarball carried, then point at the shared
-# database directory.
-if [ -e "$REL/data" ] && [ ! -L "$REL/data" ]; then rm -rf "$REL/data"; fi
-ln -sfn "$APP_ROOT/data" "$REL/data"
+# The database must never be reachable from inside the release (see the header):
+# drop anything the tarball carried.
+[ -d "$REL/data" ] && [ ! -L "$REL/data" ] && rm -rf "$REL/data" || true
 
 cp -f "$REL/deploy/ecosystem.config.js" "$APP_ROOT/ecosystem.config.js"
 install -m 0755 "$REL/deploy/backup.sh"   /usr/local/bin/nexora-backup.sh   2>/dev/null || true
@@ -49,7 +52,12 @@ echo "--- npm ci (compiles better-sqlite3 for linux — this is why you build on
 npm ci --no-audit --no-fund
 
 echo "--- next build"
-NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=1024}" npm run build
+# Build against a throwaway DB path inside the release so the build never touches
+# live books. Runtime is unaffected: pm2 opens $APP_ROOT/data/nexora.db through
+# NEXORA_DB_PATH (ecosystem.config.js).
+NEXORA_DB_PATH="$REL/.build/nexora.db" \
+  NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=1024}" npm run build
+rm -rf "$REL/.build"
 
 # Only ever push schema into an empty database. drizzle-kit push --force can
 # drop columns on a populated one, so it must not run against live books.
@@ -80,7 +88,9 @@ echo "--- previous release: ${PREV:-none}"
 
 start_or_reload() {
   if pm2 describe nexora >/dev/null 2>&1; then
-    pm2 reload nexora --update-env >/dev/null
+    # Reload from the config file so a changed env entry (NEXORA_DB_PATH) is
+    # picked up; `pm2 reload <name>` keeps the old env.
+    pm2 reload "$APP_ROOT/ecosystem.config.js" --update-env >/dev/null
   else
     pm2 start "$APP_ROOT/ecosystem.config.js" >/dev/null
     pm2 save >/dev/null

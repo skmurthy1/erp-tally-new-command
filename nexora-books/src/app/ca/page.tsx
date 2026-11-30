@@ -5,6 +5,7 @@
 // the shortlist live in the URL (SPEC-135), so a filtered view is shareable and a
 // reload lands where the CA left it.
 import Link from 'next/link';
+import { Brand } from '@/components/Brand';
 import { requireCaUser } from '@/lib/server/session';
 import { logoutAction } from '../actions';
 import { issueUserAction, togglePinAction } from './actions';
@@ -161,7 +162,7 @@ export default async function CaConsolePage({
   return (
     <>
       <header className="topbar">
-        <span className="brand">Nexora Books</span>
+        <Brand name="Nexora Books" />
         <span className="badge">{session.name} · {ROLE_LABEL[session.role as Role] ?? session.role}</span>
         <span className="spacer" />
         <form action={logoutAction}>

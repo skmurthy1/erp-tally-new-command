@@ -13,6 +13,9 @@
 // reaches the app through host.docker.internal).
 const APP_ROOT = process.env.APP_ROOT || '/home/ubuntu/nexora';
 const BIND_HOST = process.env.APP_BIND_HOST || '127.0.0.1';
+// The one piece of state a deploy must never touch. It lives beside releases/,
+// not inside a release, so the database survives every deploy and rollback.
+const DB_PATH = process.env.NEXORA_DB_PATH || `${APP_ROOT}/data/nexora.db`;
 
 module.exports = {
   apps: [
@@ -36,6 +39,7 @@ module.exports = {
         // NODE_ENV=production is what makes the session cookie secure:true
         // (src/lib/server/session.ts:158).
         NODE_ENV: 'production',
+        NEXORA_DB_PATH: DB_PATH,
       },
 
       // Give SQLite a chance to checkpoint and close on reload/restart.

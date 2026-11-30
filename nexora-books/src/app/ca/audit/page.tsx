@@ -4,6 +4,7 @@
 // action ('voucher' catches voucher.create / .alter / .cancel) and always scoped to
 // this practice — firms in it, or events whose actor is one of its users.
 import Link from 'next/link';
+import { Brand } from '@/components/Brand';
 import { eq } from 'drizzle-orm';
 import { db } from '@/db';
 import { clientFirms } from '@/db/schema';
@@ -91,7 +92,7 @@ export default async function CaAuditPage({
   return (
     <>
       <header className="topbar">
-        <span className="brand">Nexora Books</span>
+        <Brand name="Nexora Books" />
         <span className="badge">Audit trail</span>
         <span className="spacer" />
         <form action={logoutAction}>

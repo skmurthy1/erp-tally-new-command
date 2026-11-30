@@ -71,6 +71,7 @@ echo "==> packing source (no node_modules, no .next, no data, no backups, no cre
 tar -czf "$STAGE/$NAME-$TS.tgz" \
   --exclude=node_modules \
   --exclude=.next \
+  --exclude=.build \
   --exclude=data \
   --exclude=backups \
   --exclude=tsconfig.tsbuildinfo \

@@ -2,6 +2,7 @@
 // nothing: it renders the interactive panel, which previews through /api/import/preview and
 // only creates a firm through /api/import/commit after the CA has seen the variance.
 import Link from 'next/link';
+import { Brand } from '@/components/Brand';
 import { requireCaUser } from '@/lib/server/session';
 import ImportPanel from './ImportPanel';
 import CaNav from '@/components/CaNav';
@@ -12,7 +13,7 @@ export default async function ImportPage() {
   return (
     <>
       <header className="topbar">
-        <span className="brand">Nexora Books</span>
+        <Brand name="Nexora Books" />
         <span className="badge">Migration</span>
         <span className="spacer" />
         <Link className="btn" href="/ca">

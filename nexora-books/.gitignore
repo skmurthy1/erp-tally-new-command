@@ -1,8 +1,12 @@
 node_modules/
 .next/
+tsconfig.tsbuildinfo
+# Build-time throwaway database (deploy/remote-deploy.sh) — never source.
+.build/
 data/
 *.db
 seed-credentials.txt
+first-admin.txt
 # Drill artifacts are runtime output (database copies + gzip), never source.
 backups/drill-*/
 .env*

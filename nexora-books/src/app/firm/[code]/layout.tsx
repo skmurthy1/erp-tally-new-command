@@ -1,4 +1,5 @@
 import { requireFirmAccess } from '@/lib/server/session';
+import { Brand } from '@/components/Brand';
 import { logoutAction } from '@/app/actions';
 import FirmNav from './nav';
 import KeyShell from '@/components/KeyShell';
@@ -16,7 +17,7 @@ export default async function FirmLayout({
   return (
     <>
       <header className="topbar">
-        <span className="brand">{access.firm.name}</span>
+        <Brand name={access.firm.name} />
         <span className="badge">{access.firm.gstin ?? 'No GSTIN'}</span>
         <FirmNav code={code} />
         <span className="spacer" />

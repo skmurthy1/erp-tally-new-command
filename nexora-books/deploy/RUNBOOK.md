@@ -17,9 +17,12 @@ keeps it as a `serverExternalPackages` native module. That means:
   runtime anyway.
 * **A real server with a disk is in.** Lightsail is the cheapest way to get one
   with a fixed bill.
-* **The database is a file, so it must live outside the release tree.** Every
-  release gets a symlink `data -> $APP_ROOT/data`. Deploys and rollbacks can
-  therefore never touch client books.
+* **The database is a file, so it must live outside the release tree.** Releases
+  carry **no** `data` directory; pm2 passes `NEXORA_DB_PATH=$APP_ROOT/data/nexora.db`
+  at runtime (see `deploy/ecosystem.config.js`). Deploys and rollbacks can
+  therefore never touch client books. A release-local `data` symlink is not used:
+  Turbopack's whole-project trace follows it outside the release root and aborts
+  the build once the app imports static assets.
 
 Read the downtime section at the end before you promise a client "zero".
 

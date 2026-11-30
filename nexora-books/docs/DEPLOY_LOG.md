@@ -35,6 +35,13 @@ One entry per deployment of the `nexora-books` application. The static walkthrou
 - Smoke: https://nexorasoftwares.online/login 200 + HSTS/nosniff/Referrer-Policy ✓ · http → 308 https ✓ · `www` 200 ✓ · CA login lands on `/ca` with the empty practice grid ✓
 - Notes: early requests hit a stale CDN edge (hcdn headers); once the public resolver returned the VPS, all responses came from the app. Both sslip and `books.*` remain routed.
 
+### 2026-11-30 — brand logo + build-trace fix
+
+- Change: the owner's brand mark added to the login card (`login-logo`) and every topbar (`Brand` component). It is imported from `src/assets/logo.png` and emitted as a hashed `/_next/static/media/logo.*.png`; `src/app/icon.png` is the favicon. No `public/` directory.
+- Build fix: the first attempt made Turbopack trace the per-release `data` symlink and abort the build ("Symlink data/nexora.db could not be resolved"). Releases now carry **no** `data` symlink; pm2 passes `NEXORA_DB_PATH=/root/nexora/data/nexora.db` (`deploy/ecosystem.config.js`), and the build uses a throwaway `$REL/.build/nexora.db`. `better-sqlite3` now waits 15 s for the WAL lock (19 build workers open the fresh file at once).
+- Smoke: https://nexorasoftwares.online/login 200, logo 200 `image/png` 1990 B, `/icon.png` 200 · topbar logo + "Nexora Books" visible on `/ca` · running process holds `/root/nexora/data/nexora.db` (+WAL/SHM) · release has no `data` dir · DB left untouched (17 tables) · health 307 → login.
+- Rollback: not needed; previous release kept by the pruner.
+
 ## Entry template
 
 When a deployment happens, append:

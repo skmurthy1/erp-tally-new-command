@@ -71,7 +71,7 @@ Playwright/Chromium against `npm run dev`, 10 core screens × 3 widths = **30/30
 | Checks | `document.documentElement.scrollWidth <= viewport width` (no horizontal page scroll) |
 
 - Console errors: **0**. Failed HTTP requests: **0**.
-- Two real defects were found and fixed: a 404 (fixed with `src/app/icon.svg`) and 320 px horizontal overflow (wide tables now scroll inside their own box; topbar and keybar wrap/scroll).
+- Two real defects were found and fixed: a 404 (fixed by serving the brand mark as `src/app/icon.png`) and 320 px horizontal overflow (wide tables now scroll inside their own box; topbar and keybar wrap/scroll).
 - Hover-only affordances: none found; every action is a visible link or button.
 
 ## 6. Login limiter, executed against the running app
@@ -87,7 +87,7 @@ Unit coverage (9 tests) additionally proves: identity scope blocks at 5, account
 
 ## 7. Build output
 
-`next build` emits the 5 API handlers and 21 page routes listed in `ARCHITECTURE.md` §8, plus the static `/icon.svg`. All app routes are dynamic (`ƒ`) because they read the session cookie — expected, not a regression.
+`next build` emits the 5 API handlers and 21 page routes listed in `ARCHITECTURE.md` §8, plus the static `/icon.png`. All app routes are dynamic (`ƒ`) because they read the session cookie — expected, not a regression.
 
 ## 8. Provenance and remaining evidence
 

@@ -4,6 +4,7 @@
 // are recorded in the audit trail, which is why the last-action column sits next to
 // the login column.
 import Link from 'next/link';
+import { Brand } from '@/components/Brand';
 import { requireCaUser } from '@/lib/server/session';
 import { logoutAction } from '@/app/actions';
 import { resetPasswordAction } from '../actions';
@@ -51,7 +52,7 @@ export default async function CaUsersPage({
   return (
     <>
       <header className="topbar">
-        <span className="brand">Nexora Books</span>
+        <Brand name="Nexora Books" />
         <span className="badge">{session.name} · {ROLE_LABEL[session.role as Role] ?? session.role}</span>
         <span className="spacer" />
         <form action={logoutAction}>
