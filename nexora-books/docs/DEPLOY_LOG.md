@@ -58,6 +58,14 @@ One entry per deployment of the `nexora-books` application. The static walkthrou
 - Note: verified at 1440 px and 390 px locally (topbar keeps the brand and Sign in on one line; hero stacks under 860 px).
 - Rollback: not needed.
 
+### 2026-11-30 — sign-out lands on the front page
+
+- Commit: `55fdcf1` (release `20261130110024`)
+- Change: `logoutAction` redirected to `/login`, so pressing Sign out dropped the user on the password box they had just left now that `/` is public. It now redirects to `/`. The login card also carries a "Back to overview" link.
+- Smoke (live): `/` 200 · `/login` 200 and contains "Back to overview" ✓ · health check passed on the new release · DB untouched.
+- Local evidence: a temporary CA admin was created, signed in through the real form (303 → `/`, `/ca` 200), the Sign out form returned 303 `Location: /`, after which `/` served the landing page and `/ca` returned 307 → login. Temporary user, its sessions and audit rows were removed; local `foreign_key_check` clean, 5 users.
+- Rollback: not needed.
+
 ## Entry template
 
 When a deployment happens, append:
