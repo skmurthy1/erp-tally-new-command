@@ -2,7 +2,16 @@
 
 One entry per deployment of the `nexora-books` application. The static walkthrough site is a separate publication and is not logged here.
 
+## Status: live — production on Hostinger (2026-11-29); second host on Oracle Cloud (2026-12-01)
+
+- Second host: Oracle Cloud (Hyderabad), instance `nexora-books-1` (E5.Flex 1/8,
+  trial credits), reserved IP `129.225.90.149`, app root `/home/ubuntu/nexora`,
+  nginx + certbot (no Caddy). Serves the app already; `books.nexorasoftwares.online`
+  DNS record and TLS are the only open steps. Hostinger stays the primary.
+
 ## Status: live — production on Hostinger (2026-11-29)
+
+
 
 - Production host: Hostinger VPS, `189.72.183.121`, Ubuntu, running as `root`
   under pm2; app root `/root/nexora`. Coexists with an existing WordPress site
@@ -34,6 +43,27 @@ One entry per deployment of the `nexora-books` application. The static walkthrou
 - Caddy: site block staged in the compose file and the live Caddyfile on 2026-11-29, reloaded after propagation; certificates issued for `nexorasoftwares.online` and `www.nexorasoftwares.online` (issuer Let's Encrypt, valid to 2027-02-27).
 - Smoke: https://nexorasoftwares.online/login 200 + HSTS/nosniff/Referrer-Policy ✓ · http → 308 https ✓ · `www` 200 ✓ · CA login lands on `/ca` with the empty practice grid ✓
 - Notes: early requests hit a stale CDN edge (hcdn headers); once the public resolver returned the VPS, all responses came from the app. Both sslip and `books.*` remain routed.
+
+### 2026-12-01 — second host: Oracle Cloud (Hyderabad)
+
+- Host: OCI `nexora-books-1`, VM.Standard.E5.Flex 1 OCPU / 8 GB, Ubuntu 24.04
+  (x86), AD `KiQK:AP-HYDERABAD-1-AD-1`, reserved IPv4 `129.225.90.149`
+  (`nexora-books-ip`), app root `/home/ubuntu/nexora` as user `ubuntu`
+- Why x86: `VM.Standard.A1.Flex` in Hyderabad returned "Out of host capacity" on
+  every attempt for two days; the E5.Flex shape is paid from the $300 trial credits
+- Command: `DOMAIN=books.nexorasoftwares.online SSH_TARGET=ubuntu@129.225.90.149 APP_ROOT=/home/ubuntu/nexora ./deploy/ship.sh --bootstrap` then `./deploy/ship.sh`
+- Release `20261201123129`; pm2 `nexora` online; nginx site for
+  `books.nexorasoftwares.online`; 2 GB swap; backup cron hourly; pm2 boot unit enabled
+- Data: consistent snapshot of the Hostinger DB (`sqlite3 .backup`, sha256 verified,
+  `integrity_check=ok`, 2 users) into `/home/ubuntu/nexora/data/nexora.db`;
+  `env.secrets` (Gmail SMTP) copied from `/root/nexora/env.secrets` — no auth secret exists
+- Fixes needed on the OCI image: waited out the first-boot apt lock; installed `cron`
+  (absent); installed `/usr/local/bin/nexora-*.sh` with sudo; opened TCP 80/443 in the
+  host iptables (`iptables-persistent`, the image ships a 22-only ruleset; VCN security list was already open)
+- Smoke: `http://129.225.90.149/login` with `Host: books.nexorasoftwares.online` → 200, title "Nexora Books"
+- DNS: Hostinger hPanel → DNS records, A `books` → `129.225.90.149` (TTL 14400), added 2026-12-01 via the owner's Brave session (hPanel's Cloudflare Turnstile rejects the in-app browser)
+- TLS: `certbot --nginx -d books.nexorasoftwares.online --agree-tos -m skmurthy1@gmail.com --redirect` — certificate deployed, auto-renew scheduled
+- Smoke: `https://books.nexorasoftwares.online/login` → 200 with a valid certificate, title "Nexora Books"; `http://` → 301 to https
 
 ### 2026-11-30 — brand logo + build-trace fix
 

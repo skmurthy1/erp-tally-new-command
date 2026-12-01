@@ -11,3 +11,6 @@ first-admin.txt
 backups/drill-*/
 .env*
 !.env.example
+
+# One-off HTML captured from a build to check the shipped markup; re-generable, not source.
+.kf.html
