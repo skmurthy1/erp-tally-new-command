@@ -12,6 +12,21 @@ const nextConfig: NextConfig = {
   // The repo tree above this app has its own package-lock.json; pin the root
   // so Turbopack file-watching and lockfile inference stay inside the app.
   turbopack: { root: path.join(__dirname) },
+  // The pm2 hosts set these in nginx; the Docker image is fronted by Coolify's
+  // Traefik proxy, which adds none of them, so the app now sends them itself.
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'X-Frame-Options', value: 'DENY' },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;
