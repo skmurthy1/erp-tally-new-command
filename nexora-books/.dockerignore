@@ -1,0 +1,11 @@
+node_modules
+.next
+.build
+data
+backups
+*.db
+*.db-wal
+*.db-shm
+.env*
+seed-credentials.txt
+first-admin.txt
